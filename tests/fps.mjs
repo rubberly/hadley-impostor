@@ -1,0 +1,4 @@
+// Real frame rate on this machine: GPU=1 node tests/drive.mjs <outdir> tests/fps.mjs
+export default async({ev,sleep})=>{console.log(await ev(`(()=>{const x=__g('renderer').getContext(),e=x.getExtension('WEBGL_debug_renderer_info');return x.getParameter(e.UNMASKED_RENDERER_WEBGL)})()`));await ev(`document.getElementById('play').click()`);await sleep(4000);
+ for(const t of [0,1,2]){await ev(`__g("autoTier=false;setTier(${t})")`);for(const [n,x,z,y] of [['front',0,44,3.14],['hall',-10,-12.5,-1.57],['upstairs',-10,212.5,1.57]]){await ev(`__g("P.x=${x};P.z=${z};P.yaw=${y};phaseT=5;heat=0;P.safe=99;if(dialog)answer(0)")`);await sleep(1500);
+  console.log('tier',t,n,await ev(`new Promise(r=>{let n=0,a=performance.now();const f=()=>{n++;const d=performance.now()-a;d>3000?r((n/d*1000).toFixed(1)+' fps'):requestAnimationFrame(f)};requestAnimationFrame(f)})`));}}};

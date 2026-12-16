@@ -9,12 +9,12 @@ const ballGeo=new T.SphereGeometry(1,14,10),CC={or:C(0xf58a2a),red:C(0xff2a1a),y
 const FIRST=['Alex','Jordan','Sam','Riley','Casey','Max','Quinn','Avery','Charlie','Jamie','Drew','Skyler'],LAST=['Parker','Nguyen','Brooks','Rivera','Cole','Kim','Foster','Patel','Hayes','Lopez','Reed','Grant'];
 const ID={};
 function newIdentity(){ID.first=pick(FIRST);ID.last=pick(LAST);ID.name=ID.first+' '+ID.last;ID.grade=pick(['6th','7th','8th']);ID.locker=100+(Math.random()*799|0);ID.rooms=shuffle(ROOMS.filter(r=>r.cls)).slice(0,3);ID.look=makeLook('player');
-  const el=$('idcard');el.innerHTML=`<header>HADLEY JR HIGH</header><canvas width="150" height="150"></canvas><dl><dt>Name</dt><dd>${ID.name}</dd><dt>Grade</dt><dd>${ID.grade}</dd><dt>Homeroom</dt><dd>${ID.rooms[0].name}</dd><dt>Locker</dt><dd>${ID.locker}</dd></dl><footer>STUDENT (DEFINITELY)</footer>`;
+  const el=$('idcard');el.innerHTML=`<header>HADLEY JUNIOR HIGH</header><canvas width="150" height="150"></canvas><dl><dt>Name</dt><dd>${ID.name}</dd><dt>Grade</dt><dd>${ID.grade}</dd><dt>Homeroom</dt><dd>${ID.rooms[0].name}</dd><dt>Locker</dt><dd>${ID.locker}</dd></dl><footer>WILDCAT (DEFINITELY)</footer>`;
   portrait();}
 // The card photo is the real character, drawn on its own layer.
 const portCam=new T.PerspectiveCamera(22,1,.1,20);portCam.layers.set(1);for(const k in MODEL)MODEL[k].mesh.layers.enable(1);hemi.layers.enable(1);sun.layers.enable(1);
 function portrait(){const cv=document.querySelector('#idcard canvas');if(!cv||playing)return;const g=cv.getContext('2d'),me={kind:'x',x:0,z:60,ry:.3,spd:0,pose:'stand',act:null,look:ID.look,clip:'idle',ct:1,old:null,ot:0,fade:0,ts:1},S=ID.look.scale,w=renderer.domElement.width,h=renderer.domElement.height,n=Math.min(w,h);
-  beginPeople();drawPerson(me,0);endPeople();portCam.aspect=w/h;portCam.updateProjectionMatrix();portCam.position.set(0,1.6*S,61.45);portCam.lookAt(0,1.53*S,60);const enc=renderer.outputEncoding;renderer.outputEncoding=T.sRGBEncoding;renderer.setRenderTarget(null);renderer.setClearColor(0x9cc4dc,1);const f=scene.fog;scene.fog=null;renderer.render(scene,portCam);scene.fog=f;g.drawImage(renderer.domElement,(w-n)/2,(h-n)/2,n,n,0,0,150,150);renderer.outputEncoding=enc;}
+  beginPeople();drawPerson(me,0);endPeople();portCam.aspect=w/h;portCam.updateProjectionMatrix();portCam.position.set(0,1.6*S+LOW,61.45);portCam.lookAt(0,1.53*S+LOW,60);const enc=renderer.outputEncoding;renderer.outputEncoding=T.sRGBEncoding;renderer.setRenderTarget(null);renderer.setClearColor(0x9cc4dc,1);const f=scene.fog;scene.fog=null;renderer.render(scene,portCam);scene.fog=f;g.drawImage(renderer.domElement,(w-n)/2,(h-n)/2,n,n,0,0,150,150);renderer.outputEncoding=enc;}
 
 /* ---------- day plan ---------- */
 let PHASES=[],pi=0,phaseT=0,PH=null;
@@ -86,14 +86,14 @@ function updateStudent(s,dt){
 
 /* ---------- cameras ---------- */
 const CAMS=[[-29.2,-14.1,PI/2,.5],[1.9,-14.2,0,1.35],[29.2,-14.1,-PI/2,.5],[-29.2,14,PI/2,.5],[-4,14.3,PI,1.35],[29.2,14,-PI/2,.5],[-25.7,9,PI,.45],[25.7,-9,0,.45],[2,-9.4,0,.4]];
-const cams=[...CAMS,[1.9,28.2,PI,.4],[4.5,29.7,0,.9,1],...CAMS.map(([x,z,a,w])=>[x,z+OFF,a,w])].map(([x,z,a,sw,out],i)=>({x,z,out,base:a,sw,ph:i*1.7,yaw:a,off:0,sees:false}));
+const cams=[...CAMS,[1.9,28.2,PI,.4],[2.1,29.6,0,.5,1],...CAMS.map(([x,z,a,w])=>[x,z+OFF,a,w])].map(([x,z,a,sw,out],i)=>({x,z,out,base:a,sw,ph:i*1.7,yaw:a,off:0,sees:false}));
 const CONE_N=14,coneMeshes=[];
 function coneMesh(){const g=new T.BufferGeometry(),n=CONE_N+2,idx=[];g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));const u=new Float32Array(n*3);g.setAttribute('color',new T.BufferAttribute(u,3));for(let i=0;i<CONE_N;i++)idx.push(0,i+1,i+2);g.setIndex(idx);
   const m=new T.Mesh(g,new T.MeshBasicMaterial({color:C(0xffffff),transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}));m.frustumCulled=false;m.renderOrder=2;scene.add(m);coneMeshes.push(m);return m;}
-function shapeCone(m,x,z,yaw,half,range,walls=opaque){const a=m.geometry.attributes.position,p=a.array;const y=baseY(z)+.04,rz=realZ(z);p[0]=x;p[1]=y;p[2]=rz;for(let i=0;i<=CONE_N;i++){const q=yaw-half+i/CONE_N*half*2,dx=Math.sin(q),dz=Math.cos(q),l=rayLen(walls,x,z,dx,dz,range);p[i*3+3]=x+dx*l;p[i*3+4]=y;p[i*3+5]=rz+dz*l;}a.needsUpdate=true;}
+function shapeCone(m,x,z,yaw,half,range,walls=opaque){const a=m.geometry.attributes.position,p=a.array;const y=(!isUp(z)&&z>29?LOW:baseY(z))+.04,rz=realZ(z);p[0]=x;p[1]=y;p[2]=rz;for(let i=0;i<=CONE_N;i++){const q=yaw-half+i/CONE_N*half*2,dx=Math.sin(q),dz=Math.cos(q),l=rayLen(walls,x,z,dx,dz,range);p[i*3+3]=x+dx*l;p[i*3+4]=y;p[i*3+5]=rz+dz*l;}a.needsUpdate=true;}
 const camGroup=cams.map(c=>{c.cone=coneMesh();const g=new T.Group(),b=new T.Mesh(new T.BoxGeometry(.2,.2,.46),new T.MeshLambertMaterial({color:C(0xe9ecf1)})),l=new T.Mesh(new T.CylinderGeometry(.075,.085,.12,12),new T.MeshLambertMaterial({color:C(0x1a1d28)})),led=new T.Mesh(new T.SphereGeometry(.035,8,6),new T.MeshBasicMaterial({color:C(0xff3322)})),gum=new T.Mesh(new T.SphereGeometry(.11,10,8),new T.MeshLambertMaterial({color:C(0xff7fb4)})),arm=new T.Mesh(new T.CylinderGeometry(.03,.03,.4,8),new T.MeshLambertMaterial({color:C(0x8d96a6)}));
   l.rotation.x=PI/2;l.position.z=.27;led.position.set(.06,.13,.1);gum.position.z=.35;gum.scale.z=.5;gum.visible=false;b.add(l,led,gum);b.rotation.x=.42;arm.position.y=.24;g.add(b,arm);g.position.set(c.x,2.95+baseY(c.z),realZ(c.z));scene.add(g);c.led=led;c.gum=gum;return g;});
-function seesPlayer(x,z,yaw,half,range){if(P.hidden||!playing)return false;const dx=P.x-x,dz=P.z-z,d=hyp(dx,dz);if(d>range*(blend?.6:1))return false;let a=Math.atan2(dx,dz)-yaw;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>half&&d>1.1)return false;return canSee(x,z,P.x,P.z);}
+function seesPlayer(x,z,yaw,half,range){if(P.hidden||!playing)return false;const split=isUp(z)!==isUp(P.z);if(split){const r=roomAt(x,z);if(!r.stair||!roomAt(P.x,P.z).stair||r.x0!==roomAt(P.x,P.z).x0)return false;}const dx=P.x-x,dz=realZ(P.z)-realZ(z),d=hyp(dx,dz);if(d>range*(blend?.6:1))return false;let a=Math.atan2(dx,dz)-yaw;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>half&&d>1.1)return false;return split||canSee(x,z,P.x,P.z);}
 
 /* ---------- trouble ---------- */
 let playing=false,over=false,heat=0,alert=0,cover=80,blend=false,unseen=0,spotted=0,lastKnown={x:0,z:0},offence=null,absentT=0,maxStars=0,coverSum=0,coverN=0,catches=0,outfitCd=0,gumLeft=3,onTime=0,attended=0,warned=false,muteToast=0,resisting=0;
@@ -129,6 +129,7 @@ function refreshChase(dt){if(!stars())return;chaseT-=dt;if(chaseT>0)return;chase
   if(unseen>1.2&&all.some(c=>hyp(c.x-lastKnown.x,c.z-lastKnown.z)<1.6)){for(let k=0;k<20;k++){const x=lastKnown.x+rnd(-14,14),z=lastKnown.z+rnd(-14,14),c=cellOf(x,z);if(!grid[c]&&chaseDist[c]>=0){lastKnown={x,z};break;}}}
   const c=freeCell(lastKnown.x,lastKnown.z);if(c!==chaseCell){chaseCell=c;flood(chaseDist,c);}}
 function chaseStep(c,spd,dt){
+  if(isUp(c.z)!==isUp(P.z)&&hyp(c.x-P.x,realZ(c.z)-realZ(P.z))<3&&onLanding(c.x,c.z)&&onLanding(P.x,P.z))hopFloor(c,P.z); // no dodging by stepping across a landing
   if(c.slip>0){c.slip-=dt;c.spd*=.9;return;}
   let tx=lastKnown.x,tz=lastKnown.z;
   if(!walkable(c.x,c.z,tx,tz)){let k=freeCell(c.x,c.z),best=k;for(let i=0;i<9;i++){const n=downhill(chaseDist,k);if(n===k)break;k=n;if(walkable(c.x,c.z,cellX(k),cellZ(k)))best=k;}if(best===freeCell(c.x,c.z))best=downhill(chaseDist,best);tx=cellX(best);tz=cellZ(best);}
@@ -309,14 +310,14 @@ function update(dt){now+=dt;pathBudget=2;
 /* ---------- drawing ---------- */
 addEventListener('resize',resize);
 const camPos=new T.Vector3(),frus=new T.Frustum(),pm=new T.Matrix4(),sph=new T.Sphere(new T.Vector3(),1.2),proj=new T.Vector3();let camD=3.2,tour=0,tick=0,camL={x:0,z:0},camFeet=0;
-const SHOTS=[t=>[[-34+t*2.2,3.2+t*.16,60-t*.7],[-4+t*.5,4.4,28],58],t=>[[-24+t*.75,1.75,-12.4],[-8+t*.75,1.5,-12.7],62],t=>[[4.4+t*.5,FH+2,-9+t*.12],[17,1.2,3],62],t=>[[-24+t*.5,FH+1.75,12.4],[-8+t*.5,FH+1.5,12.6],62]];
+const SHOTS=[t=>[[-11+t*1.1,1.1+t*.12,50-t*.4],[-5+t*.2,3.6,31],56],t=>[[-24+t*.75,1.75,-12.4],[-8+t*.75,1.5,-12.7],62],t=>[[4.4+t*.5,FH+2,-9+t*.12],[17,1.2,3],62],t=>[[-24+t*.5,FH+1.75,12.4],[-8+t*.5,FH+1.5,12.6],62]];
 function placeCamera(dt){
   if(!playing&&!over){tour+=dt;const i=Math.floor(tour/9)%SHOTS.length,[a,b,f]=SHOTS[i](tour%9);camera.position.set(...a);camera.lookAt(...b);camL={x:a[0],z:a[2]+(i===3?OFF:0)};if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}return;}
   const s=Math.sin(P.yaw),c=Math.cos(P.yaw),cp=Math.cos(P.pitch),sit=P.seated?1:0,fy=floorY(P.x,P.z);camFeet+=(fy-camFeet)*Math.min(1,dt*(Math.abs(fy-camFeet)>1?60:14));const up=isUp(P.z),ty=1.5-sit*.25,sx=P.x-c*.32,sz=P.z+s*.32,R=roomAt(P.x,P.z); // slightly over the right shoulder
   let want=P.hidden?.5:R.open?4.2:3.3;const hit=rayLen(tall,P.x,P.z,-s,-c,want*cp+.35);want=Math.min(want,Math.max(.35,(hit-.3)/cp));
   camD+=(want-camD)*Math.min(1,dt*(want<camD?30:5));
   const o={x:sx-s*cp*camD,z:sz-c*cp*camD};for(const q of tall[+up]){const px=clamp(o.x,q.x0,q.x1),pz=clamp(o.z,q.z0,q.z1),dx=o.x-px,dz=o.z-pz,d=hyp(dx,dz);if(d<.18&&d>1e-5){o.x=px+dx/d*.18;o.z=pz+dz/d*.18;}}
-  const cr=roomAt(o.x,o.z),top=cr.open?30:cr.stair&&!up?2*FH:baseY(P.z)+(R.stair&&up?WALL_H:cr.h||WALL_H)-.22,y=clamp(camFeet+ty+Math.sin(P.pitch)*camD+.12,Math.max(baseY(P.z)===0?.35:MIDY+.35,floorY(o.x,o.z)+.35),top);
+  const cr=roomAt(o.x,o.z),top=R.out&&P.z<33&&P.z>29?2.9:cr.open?30:cr.stair&&!up?2*FH:baseY(P.z)+(R.stair&&up?WALL_H:cr.h||WALL_H)-.22,y=clamp(camFeet+ty+Math.sin(P.pitch)*camD+.12,Math.max(baseY(P.z)===0?(R.out?LOW:0)+.35:MIDY+.35,floorY(o.x,o.z)+.35),top);
   camL=o;camPos.set(o.x,y,realZ(o.z));camera.position.copy(camPos);camera.lookAt(sx+s*4*cp,camFeet+ty-Math.sin(P.pitch)*4,realZ(sz)+c*4*cp);
   const fv=66+(P.spd>6?8:0);if(Math.abs(camera.fov-fv)>.1){camera.fov+=(fv-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();}}
 // Furniture is only drawn for rooms near enough to matter.
@@ -327,7 +328,7 @@ let sunT=0;
 function render(dt){tick++;placeCamera(dt);moveTraffic(dt);cullRooms();{const k=playing||over?clamp((PH.t0+(PH.t1-PH.t0)*clamp(phaseT/PH.len,0,1)-470)/320,0,1):.16;if(Math.abs(k-sunK)>.025)setSun(k);updateLight(camera.position.x,camL.z,dt,!!roomAt(camL.x,camL.z).open);}camera.updateMatrixWorld();pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frus.setFromProjectionMatrix(pm);
   beginPeople();const cp=camera.position;for(const c of people()){if(c.gone)continue;if(hyp(c.x-camL.x,c.z-camL.z)<.9&&playing||!canDraw(c,cp)){c.t+=dt;c.ct+=dt*c.ts;continue;}drawPerson(c,dt);}
   if((playing||over)&&!P.hidden&&camD>.75)drawPerson(P,dt);endPeople();
-  cams.forEach((c,i)=>{const g=camGroup[i];g.rotation.y=c.yaw;c.gum.visible=c.off>0;const hot=c.sees&&offence&&playing;c.led.material.color.copy(c.off>0?CC.off:hot?CC.red:CC.grn);g.visible=c.cone.visible=isUp(c.z)===isUp(camL.z)||!playing;c.cone.visible=c.cone.visible&&c.off<=0&&playing;if(playing&&(tick+i)%(c.cone.visible?2:30)===0)shapeCone(c.cone,c.x,c.z,c.yaw,CAM_HALF,CAM_RANGE,tall);c.cone.material.color.copy(hot?CC.red:CC.yel);c.cone.material.opacity=hot?.5:c.out?.12:.2;});
+  cams.forEach((c,i)=>{const g=camGroup[i];g.rotation.y=c.yaw;c.gum.visible=c.off>0;const hot=c.sees&&offence&&playing;c.led.material.color.copy(c.off>0?CC.off:hot?CC.red:CC.grn);g.visible=c.cone.visible=isUp(c.z)===isUp(camL.z)||!playing;c.cone.visible=c.cone.visible&&c.off<=0&&playing;if(playing&&(tick+i)%(c.cone.visible?2:30)===0)shapeCone(c.cone,c.x,c.z,c.yaw,CAM_HALF,CAM_RANGE,tall);c.cone.material.color.copy(hot?CC.red:CC.yel);c.cone.material.opacity=hot?.5:c.out?.06:.2;});
   for(const s of staff)if(s.home.cone){const m=s.home.cone;m.visible=playing&&roomAt(P.x,P.z)===s.room;if(m.visible)shapeCone(m,s.x,s.z,s.ry,.7,9);m.material.color.copy(s.sees?CC.red:CC.yel);}
   for(const m of MISSIONS)if(!m.done){m.mesh.rotation.y+=dt*2;m.mesh.position.y=baseY(m.z)+m.y+.45+Math.sin(now*2.5)*.05;}
   const fr=MISSIONS[4].frog;if(MISSIONS[4].done){fr.userData.t=(fr.userData.t||0)+dt;const t=fr.userData.t;fr.position.set(Math.max(1,13.15-t*1.3),.1+Math.abs(Math.sin(t*5))*.45,Math.min(-16,-26.9+t*1.2));fr.rotation.y=-.8;}
@@ -360,7 +361,7 @@ $('play').onclick=begin;$('reroll').onclick=newIdentity;$('resume').onclick=()=>
 const TIER=['Low','Medium','High'];let autoTier=true;
 function showTier(){$('gfx').textContent=`Graphics: ${TIER[tier]}${autoTier?' (auto)':''}`;}
 $('gfx').onclick=()=>{autoTier=false;setTier((tier+1)%3);showTier();render(0);};
-{const x=renderer.getContext(),e=x.getExtension('WEBGL_debug_renderer_info'),n=e?x.getParameter(e.UNMASKED_RENDERER_WEBGL):'',q=/[?&]tier=([012])/.exec(location.search);setTier(q?+q[1]:/Intel|Basic|Swift|Mali|Adreno/i.test(n)?1:2);if(q)autoTier=false;showTier();}
+{const x=renderer.getContext(),e=x.getExtension('WEBGL_debug_renderer_info'),n=e?x.getParameter(e.UNMASKED_RENDERER_WEBGL):'',q=/[?&]tier=([012])/.exec(location.search);setTier(q?+q[1]:/Intel|Basic|Swift|Mali|Adreno|Radeon(T|\(TM\))? (Graphics|\d{3}M)/i.test(n)?1:2);if(q)autoTier=false;showTier();}
 setSun(.16);newIdentity();planDay();PH=PHASES[0];populate();drawPlan();assignStudents();for(const t of [400,1200,2500])setTimeout(portrait,t);
 let last=performance.now(),slow=16,since=0;$('load').hidden=true;
 function loop(t){const dt=clamp((t-last)/1000,0,.05);slow=slow*.97+Math.min(120,t-last)*.03;last=t;if(!DEBUG||!window.__hold){if(playing&&!paused){update(dt);if(playing||over)updateHud(dt);if(tick%2===0&&playing)drawMini();if(bigOn&&tick%6===0)drawBig();}
