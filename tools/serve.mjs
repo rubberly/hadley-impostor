@@ -1,0 +1,4 @@
+// Static server over several folders, plus POST /save/<name>. Used only by the asset tools.
+import http from 'node:http';import {readFileSync,writeFileSync,existsSync,statSync} from 'node:fs';import {join,extname} from 'node:path';
+export function serve(roots,out,port){return new Promise(r=>{const s=http.createServer((q,a)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(q.method==='POST'){const b=[];q.on('data',c=>b.push(c));q.on('end',()=>{writeFileSync(join(out,u.replace('/save/','').replace(/[^\w.-]/g,'')),Buffer.concat(b));a.end('ok');});return;}
+ for(const d of roots){const f=join(d,u);if(!u.includes('..')&&existsSync(f)&&statSync(f).isFile()){a.setHeader('Content-Type',{'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.json':'application/json','.jpg':'image/jpeg','.png':'image/png'}[extname(f)]||'application/octet-stream');return a.end(readFileSync(f));}}a.statusCode=404;a.end();}).listen(port,'127.0.0.1',()=>r(s));});}

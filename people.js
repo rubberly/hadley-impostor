@@ -1,85 +1,61 @@
 'use strict';
-// Everyone in the building is drawn from a handful of instanced body parts, posed each frame.
-const CAP_PEOPLE=64;
-function limbGeo(r0,r1,len,seg=8){const p=[[0.001,r0*.95],[r0*.7,r0*.7],[r0,0],[r1,-len],[r1*.7,-len-r1*.7],[0.001,-len-r1*.95]].map(a=>new T.Vector2(a[0],a[1])).reverse();return new T.LatheGeometry(p,seg);}
-const lathe=(pts,seg,sx=1,sz=1)=>{const g=new T.LatheGeometry(pts.map(a=>new T.Vector2(a[0],a[1])),seg);g.scale(sx,1,sz);g.computeVertexNormals();return g;};
-const ballGeo=new T.SphereGeometry(1,12,9);
-const hairShort=new T.SphereGeometry(.183,14,8,0,PI*2,0,PI*.5);hairShort.rotateX(-.42);hairShort.translate(0,.025,-.012);
-const hairLong=(()=>{const g=new T.SphereGeometry(.2,14,12,PI*.02,PI*.96,0,PI*.88);g.rotateY(PI);g.scale(1,1.45,.95);g.translate(0,-.055,.02);return g;})();
-const shoeGeo=new T.BoxGeometry(.115,.085,.25);shoeGeo.translate(0,-.03,.05);
-const packGeo=new T.BoxGeometry(.3,.38,.15);packGeo.translate(0,.23,-.22);
-const eyeGeo=new T.SphereGeometry(1,8,6),plateGeo=new T.BoxGeometry(1,1,1);
-const PARTS={};
-function part(name,geo,cap){const m=new T.InstancedMesh(geo,new T.MeshLambertMaterial({side:name==='hairLong'?T.DoubleSide:T.FrontSide}),cap);m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3),3);m.instanceColor.setUsage(T.DynamicDrawUsage);m.n=0;scene.add(m);PARTS[name]=m;}
-part('torso',lathe([[.001,-.02],[.15,-.01],[.17,.06],[.165,.2],[.185,.36],[.16,.45],[.07,.5],[.001,.51]],14,1,.68),CAP_PEOPLE);
-part('hips',lathe([[.001,-.1],[.12,-.09],[.165,0],[.16,.06],[.001,.07]],12,1,.72),CAP_PEOPLE);
-part('head',lathe([[.001,-.17],[.07,-.165],[.13,-.11],[.165,-.01],[.17,.06],[.14,.13],[.08,.17],[.001,.18]],16,1,1),CAP_PEOPLE);
-part('neck',limbGeo(.055,.06,.09),CAP_PEOPLE);
-part('hairShort',hairShort,CAP_PEOPLE);part('hairLong',hairLong,CAP_PEOPLE);
-part('uarm',limbGeo(.062,.05,.22),CAP_PEOPLE*2);part('farm',limbGeo(.047,.036,.2),CAP_PEOPLE*2);
-part('thigh',limbGeo(.088,.066,.35),CAP_PEOPLE*2);part('shin',limbGeo(.066,.05,.34),CAP_PEOPLE*2);
-part('shoe',shoeGeo,CAP_PEOPLE*2);part('pack',packGeo,CAP_PEOPLE);part('ball',ballGeo,CAP_PEOPLE*8);part('eye',eyeGeo,CAP_PEOPLE*4);part('plate',plateGeo,CAP_PEOPLE*3);
-const blobs=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex(64,64,(g)=>{const a=g.createRadialGradient(32,32,3,32,32,31);a.addColorStop(0,'rgba(15,15,35,.5)');a.addColorStop(1,'rgba(15,15,35,0)');g.fillStyle=a;g.fillRect(0,0,64,64);})}),CAP_PEOPLE);blobs.frustumCulled=false;blobs.n=0;scene.add(blobs);
-
-const _e=new T.Euler(),_t=new T.Matrix4(),_s=new T.Matrix4(),_q=new T.Matrix4(),mats=Array.from({length:8},()=>new T.Matrix4());
-const joint=(out,par,x,y,z,rx=0,ry=0,rz=0)=>{_e.set(rx,ry,rz);_t.makeRotationFromEuler(_e);_t.setPosition(x,y,z);return out.multiplyMatrices(par,_t);};
-const put=(name,m,col,x=0,y=0,z=0,sx=0,sy=sx,sz=sx)=>{const p=PARTS[name];if(p.n>=p.instanceMatrix.count)return;let k=m;
-  if(sx){_s.makeScale(sx,sy,sz);_s.setPosition(x,y,z);k=_q.multiplyMatrices(m,_s);}
-  k.toArray(p.instanceMatrix.array,p.n*16);const a=p.instanceColor.array,i=p.n*3;a[i]=col.r;a[i+1]=col.g;a[i+2]=col.b;p.n++;};
-const C=h=>new T.Color(h),WHITE=C(0xffffff),DARK=C(0x1a1d28);
-const SKIN=[0xf7d3b5,0xeabf98,0xd9a173,0xb97a4d,0x8c5633,0x643b23],HAIR=[0x1d1712,0x3a2618,0x5e3b20,0x8f5f2e,0xd2a558,0xa64a26,0x111118],
- SHIRT=[0xd8412f,0x3f7fc4,0x63a86b,0xf2c14e,0x8a6bc9,0xf08a5d,0x2f9e9e,0xe98bab,0x55607a,0xf1efe8,0x2c4a7c,0xc2d45f],PANTS=[0x2f405f,0x49597a,0x23262f,0x8a7a5c,0x5f6570],SHOE=[0xffffff,0x22252e,0xd8412f,0x3f7fc4];
-function makeLook(kind){const adult=kind!=='student'&&kind!=='player',l={skin:C(pick(SKIN)),hair:C(pick(HAIR)),shirt:C(pick(SHIRT)),pants:C(pick(PANTS)),shoes:C(pick(SHOE)),pack:C(pick(SHIRT)),style:pick(['short','short','long','long','bun','curly','pony']),scale:rnd(.93,1.06),short:Math.random()<.35,hasPack:Math.random()<.8,glasses:Math.random()<.2,wide:1};
-  if(adult){l.scale=rnd(1.16,1.24);l.hasPack=false;l.short=false;l.shirt=C(pick([0x7d9bb8,0xa7886a,0x8fa37c,0xb06b6b,0x6f6a8f,0xdcd3c0]));l.shoes=C(0x2a2320);l.wide=1.08;}
-  if(kind==='principal')Object.assign(l,{skin:C(0xeab998),hair:C(0x6b6660),shirt:C(0x343b4c),pants:C(0x262b38),style:'bald',scale:1.32,wide:1.22,tie:C(0xe2442f),stache:1,glasses:false});
-  if(kind==='monitor')Object.assign(l,{shirt:C(0xd8e84a),pants:C(0x23262f),scale:1.24,cap:C(0x14233f),style:'short',wide:1.12,glasses:false});
-  if(kind==='player')Object.assign(l,{scale:1,hasPack:true,glasses:false});return l;}
+// Motion-captured people. Each model is one mesh whose skeleton poses were baked into a texture (tools/bake-people.html),
+// so everybody sharing a model is drawn in a single instanced call, each with their own clothes, hair, skin and pose.
+const CAP_PEOPLE=64,C=h=>new T.Color(h).convertSRGBToLinear(),pack24=c=>((clamp(c.r,0,1)*255+.5|0)<<16)+((clamp(c.g,0,1)*255+.5|0)<<8)+(clamp(c.b,0,1)*255+.5|0);
+const bytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
+const MODEL={},CLIP={};
+const SKIN_VERT=`
+attribute vec4 aJ;attribute vec4 aW;attribute vec4 aA;attribute vec4 aB;attribute vec4 aC1;attribute vec4 aC2;
+uniform highp sampler2D uBones;uniform vec3 uAvg[7];varying vec3 vTint;varying float vMode;
+vec3 un24(float f){return vec3(floor(f/65536.),mod(floor(f/256.),256.),mod(f,256.))/255.;}
+mat4 boneRow(float row,int j){int y=int(row);j*=3;vec4 a=texelFetch(uBones,ivec2(j,y),0),b=texelFetch(uBones,ivec2(j+1,y),0),c=texelFetch(uBones,ivec2(j+2,y),0);return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
+mat4 skinRow(float row){mat4 m=boneRow(row,int(aJ.x))*aW.x;if(aW.y>0.)m+=boneRow(row,int(aJ.y))*aW.y;if(aW.z>0.)m+=boneRow(row,int(aJ.z))*aW.z;return m;}
+mat4 gSkin;
+void poseSkin(){mat4 m=skinRow(aA.x)*(1.-aA.z)+skinRow(aA.y)*aA.z;if(aA.w>.01)m=m*(1.-aA.w)+(skinRow(aB.x)*(1.-aB.z)+skinRow(aB.y)*aB.z)*aA.w;gSkin=m;
+ float p=aJ.w;vec3 avg=uAvg[int(p+.5)];vMode=0.;vTint=vec3(1.);
+ if(p<.5)vTint=clamp(un24(aC1.w)/avg,.35,1.75);else if(p<1.5){vTint=un24(aC1.x);vMode=1./dot(avg,vec3(.3,.59,.11));}else if(p<2.5){vTint=un24(aC1.y);vMode=1./dot(avg,vec3(.3,.59,.11));}
+ else if(p<3.5){vTint=un24(aC2.y);vMode=1./dot(avg,vec3(.3,.59,.11));}else if(p<4.5){vTint=un24(aC1.z);vMode=1./dot(avg,vec3(.3,.59,.11));}else if(p<5.5){vTint=un24(aC2.x);vMode=-1.;if(aC2.z<.5)gSkin=mat4(0.);}}
+`;
+function loadPeople(){for(const n in window.PEOPLE){const d=PEOPLE[n],buf=bytes(d.bin),g=new T.BufferGeometry(),o=d.off,v=d.verts;
+  g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf,o[0],v*3),3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(buf,o[1],v*4),4,true));g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(buf,o[2],v*2),2,true));
+  g.setAttribute('aJ',new T.BufferAttribute(new Uint8Array(buf,o[3],v*4),4));g.setAttribute('aW',new T.BufferAttribute(new Uint8Array(buf,o[4],v*4),4,true));g.setIndex(new T.BufferAttribute(new Uint16Array(buf,o[5],d.idx),1));
+  const bt=new T.DataTexture(new Uint16Array(buf,o[6],d.bones*3*d.rows*4),d.bones*3,d.rows,T.RGBAFormat,T.HalfFloatType);bt.minFilter=bt.magFilter=T.NearestFilter;bt.needsUpdate=true;
+  const map=new T.Texture();map.flipY=false;map.encoding=T.sRGBEncoding;map.anisotropy=4;const im=new Image();im.onload=()=>{map.image=im;map.needsUpdate=true;};im.src=d.tex;map.image=im;
+  const ia={};for(const k of ['aA','aB','aC1','aC2']){ia[k]=new T.InstancedBufferAttribute(new Float32Array(CAP_PEOPLE*4),4);ia[k].setUsage(T.DynamicDrawUsage);g.setAttribute(k,ia[k]);}
+  const m=new T.MeshStandardMaterial({map,roughness:.78,metalness:0,side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.uBones={value:bt};s.uniforms.uAvg={value:d.avg.map(a=>new T.Vector3(...a))};
+    s.vertexShader=SKIN_VERT+s.vertexShader.replace('#include <beginnormal_vertex>','poseSkin();vec3 objectNormal=normalize(mat3(gSkin)*normal.xyz+1e-6);').replace('#include <begin_vertex>','vec3 transformed=(gSkin*vec4(position,1.)).xyz;');
+    s.fragmentShader='varying vec3 vTint;varying float vMode;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vMode<0.)diffuseColor.rgb=vTint;else if(vMode>0.)diffuseColor.rgb=vTint*clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*vMode,.3,1.6);else diffuseColor.rgb=min(diffuseColor.rgb*vTint,vec3(.95));');};
+  m.customProgramCacheKey=()=>'crowd';const mesh=new T.InstancedMesh(g,m,CAP_PEOPLE);mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.n=0;mesh.ia=ia;mesh.receiveShadow=true;scene.add(mesh);MODEL[n]={mesh,d};d.clips.forEach(c=>CLIP[c.n]=c);d.bin=d.tex=null;}}
+loadPeople();
+const SKIN=[0xd9a98a,0xcf9c79,0xbd855f,0x9f6a47,0x7d4f33,0x5d3a26],HAIR=[0x1b1512,0x2d1f17,0x4a3020,0x6e4a2c,0xb08a52,0x7a3a1e,0x141318],
+ SHIRT=[0xb23a34,0x3c6ea5,0x4f8a5b,0xd9a93a,0x6f5aa0,0xd0714a,0x2c7f83,0xc97a94,0x525a6b,0xdedbd2,0x22375c,0x8d9a4a,0x1f2126,0x9aa4b0],PANTS=[0x2a3a57,0x3d4c69,0x1e2027,0x75684f,0x50555f,0x232c3e],SHOE=[0xe9e9e6,0x1f2126,0x9b2f2a,0x35597f,0x6b6f76];
+function makeLook(kind){const adult=kind!=='student'&&kind!=='player',l={model:pick(adult?['josh','leonard','kate','sophie']:['remy','kate','leonard','sophie','remy','kate','sophie']),shirt:C(pick(SHIRT)),pants:C(pick(PANTS)),hair:C(pick(HAIR)),skin:C(pick(SKIN)),shoes:C(pick(SHOE)),pack:C(pick(SHIRT)),hasPack:!adult&&Math.random()<.85,scale:adult?rnd(.96,1.03):rnd(.83,.94)};
+  if(adult){l.shirt=C(pick([0x5b7590,0x7b6550,0x5f7352,0x7d4848,0x4c4a68,0xb5ab98,0x2f3a4a]));l.shoes=C(0x1d1815);}
+  if(kind==='principal')Object.assign(l,{model:'josh',skin:C(0xcf9c79),hair:C(0x77736d),shirt:C(0x23262e),pants:C(0x23262e),shoes:C(0x0d0c0c),scale:1.07});
+  if(kind==='monitor')Object.assign(l,{model:pick(['leonard','kate']),shirt:C(0xc9dc2e),pants:C(0x1e2027),scale:1.02});
+  if(kind==='player')Object.assign(l,{hasPack:true,scale:.9});return l;}
 
 let nChars=0;
-function makePerson(kind,x,z,ry=0){return {id:nChars++,kind,x,z,ry,y:0,spd:0,ph:rnd(6),pose:'stand',act:null,actT:0,look:makeLook(kind),sit:0,t:rnd(10)};}
-// Pose one person and append their parts to the instance buffers.
-function drawPerson(c,dt,near){
-  const l=c.look,S=l.scale,sitting=c.pose==='sit';c.sit+=((sitting?1:0)-c.sit)*Math.min(1,dt*9);c.t+=dt;c.ph+=dt*(c.spd<3.6?2.3+c.spd*1.75:4+c.spd*1.45);
-  const run=clamp((c.spd-3.4)/2,0,1),mv=clamp(c.spd/1.2,0,1),sw=Math.sin(c.ph),co=Math.cos(c.ph),amp=mv*(.5+.5*run),k=c.sit;
-  const bob=mv*Math.abs(co)*(.02+.05*run),lean=run*.24*mv,[R,B,H,A,F,G,J]=mats;
-  _e.set(0,c.ry,0);R.makeRotationFromEuler(_e);R.scale(_v.set(S*l.wide,S,S*l.wide));R.setPosition(c.x,c.y+(c.hop||0),c.z);
-  const hip=(.81*(1-k)+.53*k)+bob;
-  joint(B,R,0,hip,0,lean,mv*sw*.1*(1-k),0);put('hips',B,l.pants);
-  joint(G,B,0,.04,0,k*.06+(c.act==='laugh'?Math.sin(c.t*16)*.05:0)+(c.act==='write'?.16:0),-mv*sw*.18,0);put('torso',G,l.shirt);
-  if(l.tie&&near){put('plate',G,WHITE,0,.34,.112,.11,.2,.04);put('plate',G,l.tie,0,.29,.127,.045,.26,.03);}
-  if(c.kind==='monitor'&&near)put('plate',G,C_STRIPE,0,.2,0,.35,.05,.25);
-  if(l.hasPack&&!sitting)put('pack',G,l.pack);
-  // head
-  put('neck',joint(H,G,0,.56,0),l.skin);
-  const look=c.lookAt||0;joint(H,G,0,.7,.01,-lean*.7+(c.act==='write'?.3:0)+Math.sin(c.t*1.1)*.025,look+Math.sin(c.t*.5+c.id)*.12*(1-mv),0);put('head',H,l.skin);
-  if(l.style==='long')put('hairLong',H,l.hair);
-  if(l.style!=='bald'){put('hairShort',H,l.hair);}else{put('ball',H,l.hair,.15,.0,-.04,.045,.07,.09);put('ball',H,l.hair,-.15,0,-.04,.045,.07,.09);}
-  if(l.style==='bun')put('ball',H,l.hair,0,.2,-.07,.08);if(l.style==='curly'){put('ball',H,l.hair,0,.13,-.03,.19,.12,.18);}if(l.style==='pony')put('ball',H,l.hair,0,-.02,-.24,.06,.17,.07);
-  if(l.cap){put('ball',H,l.cap,0,.09,-.01,.19,.12,.19);put('plate',H,l.cap,0,.1,.2,.24,.02,.18);}
-  if(near){const bl=(c.t+c.id)%3.7<.12?.15:1,cr=c.angry;
-    for(const s of [-1,1]){put('eye',H,WHITE,s*.063,.015,.146,.036,.043*bl,.02);put('eye',H,DARK,s*.06,.012,.161,.019,.026*bl,.012);joint(J,H,s*.065,.083,.155,0,0,cr?s*.42:-s*.1);put('plate',J,l.style==='bald'?DARK:l.hair,0,cr?-.012:0,0,.07,.016,.02);
-      if(l.glasses)put('plate',H,DARK,s*.065,-.035,.168,.085,.012,.01);}
-    put('ball',H,l.skin,0,-.03,.172,.022,.026,.024);
-    if(l.stache)put('ball',H,l.hair,0,-.068,.158,.075,.022,.025);put('plate',H,C_MOUTH,0,-.095,.134,cr||c.act==='laugh'?.06:.055,cr||c.act==='laugh'?.035:.012,.03);}
-  // arms
-  for(const s of [-1,1]){const g=-sw*s;let ux=g*amp*1.05,uz=s*.1,fx=-.18-run*1.15*mv;
-    if(k>.5){ux=-.75;fx=-.75;uz=s*.05;}
-    if(c.act==='hand'&&s>0){ux=-3.0;fx=-.1;uz=.12;}else if(c.act==='write'&&s>0){ux=-.95+Math.sin(c.t*13)*.04;fx=-.8;}
-    else if(c.act==='laugh'){ux=-.5;fx=-1.5;}else if(c.act==='reach'){ux=-1.35+Math.sin(c.t*9+s)*.13;fx=-.35;}
-    else if(c.act==='grab'){ux=-1.45+sw*s*.28;fx=-.2;}else if(c.act==='talk'&&s>0){ux=-.55+Math.sin(c.t*5)*.2;fx=-1.3;}else if(c.act==='tray'){ux=-.65;fx=-1;}
-    joint(A,G,s*.205,.4,0,ux,0,uz);put('uarm',A,l.shirt);joint(F,A,0,-.24,0,fx,0,0);put('farm',F,l.short?l.skin:l.shirt);if(near)put('ball',F,l.skin,0,-.235,0,.045);}
-  if(c.act==='tray')put('plate',G,C_TRAY,0,.2,.4,.42,.03,.3);
-  // legs
-  for(const s of [-1,1]){const g=-sw*s;let tx=-g*amp*.85,sx=Math.max(0,-Math.cos(c.ph)*s)*amp*1.45+.04*mv;
-    tx=tx*(1-k)-1.5*k;sx=sx*(1-k)+1.5*k;
-    joint(A,B,s*.09,-.04,0,tx-lean*.5,0,0);put('thigh',A,l.pants);joint(F,A,0,-.36,0,sx,0,0);put('shin',F,l.short&&l.style!=='bald'?l.skin:l.pants);
-    joint(J,F,0,-.36,0,-(tx+sx)*.45*(1-k),0,0);put('shoe',J,l.shoes);}
-  _s.makeRotationX(-PI/2);_s.scale(_v.set(.95*S,.95*S,1));_s.setPosition(c.x,.02,c.z);_s.toArray(blobs.instanceMatrix.array,blobs.n++*16);
-}
-const _v=new T.Vector3(),C_STRIPE=C(0xc9d2dd),C_MOUTH=C(0x7c2f2c),C_TRAY=C(0xd8412f);
-function beginPeople(){for(const k in PARTS)PARTS[k].n=0;blobs.n=0;}
-function endPeople(){for(const k in PARTS){const p=PARTS[k];p.count=p.n;p.visible=p.n>0;p.instanceMatrix.needsUpdate=true;p.instanceColor.needsUpdate=true;}blobs.count=blobs.n;blobs.instanceMatrix.needsUpdate=true;}
+function makePerson(kind,x,z,ry=0){return {id:nChars++,kind,x,z,ry,spd:0,ph:rnd(6),pose:'stand',act:null,actT:0,look:makeLook(kind),clip:null,ct:rnd(5),old:null,ot:0,fade:0,ts:1};}
+const SITACT={write:'sitWrite',hand:'sitHand',laugh:'sitLaugh',talk:'sitTalk',reach:'sitWrite'},STANDACT={talk:'talk',reach:'reach',laugh:'laugh',write:'reach',hand:'talk',arms:'arms'};
+function wantClip(c){if(c.pose==='sit')return SITACT[c.act]||'sit';const v=c.spd,k=c.look.scale;
+  if(v>3.5*k){c.ts=clamp(v/(4.6*k),.75,1.5);return c.act==='grab'?'grab':'run';}if(v>.2){c.ts=clamp(v/(1.5*k),.6,1.95);return c.act==='tray'?'trayWalk':'walk';}
+  c.ts=1;if(c.act==='tray')return'tray';return STANDACT[c.act]||(c.angry?'arms':c.rest||'idle');}
+function animate(c,dt){const w=wantClip(c);if(c.pose==='sit')c.ts=1;if(w!==c.clip){if(c.clip){c.old=c.clip;c.ot=c.ct;c.fade=1;}const a=CLIP[c.clip],b=CLIP[w];c.ct=a&&/walk|run|grab/i.test(c.clip)&&/walk|run|grab/i.test(w)?(c.ct*a.fps/a.f%1)*b.f/b.fps:c.clip?0:rnd(5);c.clip=w;}
+  c.ct+=dt*c.ts;c.ot+=dt;c.fade=Math.max(0,c.fade-dt*5);}
+const rowOf=(a,i,clip,t)=>{const k=CLIP[clip],f=(t*k.fps)%k.f,f0=Math.floor(f);a[i]=k.row+f0+.1;a[i+1]=k.row+(f0+1)%k.f+.1;a[i+2]=f-f0;};
+const _e=new T.Euler(),_m=new T.Matrix4(),_q=new T.Quaternion(),_p=new T.Vector3(),_s=new T.Vector3();
+const blobTex=tex(64,64,g=>{const a=g.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'rgba(0,0,0,.62)');a.addColorStop(.5,'rgba(0,0,0,.3)');a.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=a;g.fillRect(0,0,64,64);});
+const blobs=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:blobTex}),CAP_PEOPLE);blobs.frustumCulled=false;blobs.n=0;scene.add(blobs);
+const trayMesh=new T.InstancedMesh(new T.BoxGeometry(.4,.025,.28),new T.MeshStandardMaterial({color:C(0x9b3a30),roughness:.5}),8);trayMesh.frustumCulled=false;scene.add(trayMesh);
+function drawPerson(c,dt){animate(c,dt);const M=MODEL[c.look.model],m=M.mesh,l=c.look;if(m.n>=CAP_PEOPLE)return;const i=m.n++,S=l.scale,y=floorY(c.x,c.z),z=realZ(c.z);
+  _e.set(0,c.ry,0);_q.setFromEuler(_e);_m.compose(_p.set(c.x,y,z),_q,_s.set(S,S,S));_m.toArray(m.instanceMatrix.array,i*16);
+  const a=m.ia.aA.array,b=m.ia.aB.array,u=m.ia.aC1.array,w=m.ia.aC2.array,k=i*4;rowOf(a,k,c.clip,c.ct);a[k+3]=c.fade*c.fade*(3-2*c.fade);if(c.old)rowOf(b,k,c.old,c.ot);else b[k]=b[k+1]=.1;
+  u[k]=pack24(l.shirt);u[k+1]=pack24(l.pants);u[k+2]=pack24(l.hair);u[k+3]=pack24(l.skin);w[k]=pack24(l.pack);w[k+1]=pack24(l.shoes);w[k+2]=l.hasPack&&c.pose!=='sit'?1:0;
+  if(blobs.n<CAP_PEOPLE){_m.makeScale(.85*S,1,.85*S);_m.setPosition(c.x,y+.02,z);_m.toArray(blobs.instanceMatrix.array,blobs.n++*16);}
+  if(c.act==='tray'&&c.pose!=='sit'&&trayMesh.n<8){_m.compose(_p.set(c.x+Math.sin(c.ry)*.4*S,y+1.08*S,z+Math.cos(c.ry)*.4*S),_q,_s.set(S,S,S));_m.toArray(trayMesh.instanceMatrix.array,trayMesh.n++*16);}}
+function beginPeople(){for(const k in MODEL)MODEL[k].mesh.n=0;blobs.n=trayMesh.n=0;}
+function endPeople(){for(const k in MODEL){const m=MODEL[k].mesh;m.count=m.n;m.visible=m.n>0;if(m.n){m.instanceMatrix.needsUpdate=true;for(const q in m.ia)m.ia[q].needsUpdate=true;}}for(const m of [blobs,trayMesh]){m.count=m.n;m.visible=m.n>0;m.instanceMatrix.needsUpdate=true;}}
 
 /* ---------- sound: everything is synthesised ---------- */
 const Snd={on:true,ctx:null,

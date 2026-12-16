@@ -1,0 +1,97 @@
+<!DOCTYPE html><canvas id=c width=1280 height=720></canvas><script src="/node_modules/three/build/three.min.js"></script><script src="/node_modules/three/examples/js/loaders/GLTFLoader.js"></script>
+<script type="module">
+// Turns each Mixamo character into: one small mesh, one texture atlas, and a table of baked bone matrices for every clip.
+import {MeshoptSimplifier as MS} from '/node_modules/meshoptimizer/meshopt_simplifier.module.js';
+const T=THREE,H=1.75,V=(x,y,z)=>new T.Vector3(x,y,z).normalize(),sin=Math.sin,PI=Math.PI;
+const PART={skin:0,shirt:1,pants:2,shoes:3,hair:4,pack:5,fixed:6};
+const MODELS={josh:{Ch23_Shoes:['shoes',420],Ch23_Belt:['fixed',80],Ch23_Body:['skin',2300],Ch23_Suit:['shirt',1500],Ch23_Shirt:['fixed',420],Ch23_Pants:['pants',900],Ch23_Hair:['hair',1800]},
+ sophie:{Ch02_Sneakers:['shoes',500],Ch02_Cloth:['shirt',1900],Ch02_Socks:['shoes',120],Ch02_Hair:['hair',1800],Ch02_Body:['skin',2600]},
+ remy:{Hair:['hair',1700],Tops:['shirt',1300],Bottoms:['pants',1000],Eyes:['skin',250],Shoes:['shoes',600],Body:['skin',2600]},
+ kate:{Ch21_Body:['skin',2300],Ch21_Shoes:['shoes',400],Ch21_Shirt:['shirt',1700],Ch21_Pants:['pants',900],Ch21_Hair:['hair',1800]},
+ leonard:{Ch31_Shoes:['shoes',450],Ch31_Hair:['hair',1800],Ch31_Pants:['pants',900],Ch31_Body:['skin',2300],Ch31_Sweater:['shirt',1500],Ch31_Collar:['fixed',300]}};
+const S1={L:1,R:-1},legs=(a,k=0)=>{for(const s of ['Left','Right']){const x=s==='Left'?1:-1;a(s+'UpLeg',s+'Leg',V(x*.13,-.1,1));a(s+'Leg',s+'Foot',V(x*.03,-1,-.06+k));a(s+'Foot',s+'ToeBase',V(x*.12,-.42,1));}};
+const arm=(a,s,u,f,h)=>{a(s+'Arm',s+'ForeArm',u);a(s+'ForeArm',s+'Hand',f);if(h)a(s+'Hand',s+'HandMiddle1',h);};
+const desk=a=>{arm(a,'Left',V(.22,-.82,.5),V(-.35,-.12,1),V(-.3,-.1,1));arm(a,'Right',V(-.22,-.82,.5),V(.35,-.12,1),V(.3,-.1,1));};
+// name, frames, fps, source clip, pose edit (t in seconds, p = phase 0..1), seated
+const CLIPS=[['idle',40,6,'idle'],['walk',31,0,'walk'],['run',17,0,'run'],
+ ['sit',30,6,'idle',a=>{legs(a);desk(a);},1],
+ ['sitWrite',20,10,'idle',(a,p)=>{legs(a);a('Spine1','Spine2',V(0,1,.24));a('Neck','Head',V(0,1,.75));desk(a);arm(a,'Right',V(-.2,-.8,.55),V(.3+.07*sin(p*PI*6),-.1,1),V(.35,-.3,1));},1],
+ ['sitHand',16,6,'idle',(a,p)=>{legs(a);desk(a);arm(a,'Right',V(-.22,1,.12),V(.05+.05*sin(p*PI*2),1,.02),V(0,1,0));},1],
+ ['sitLaugh',16,12,'idle',(a,p)=>{legs(a);a('Spine1','Spine2',V(0,1,.16+.07*sin(p*PI*4)));a('Neck','Head',V(0,1,-.05+.12*sin(p*PI*4)));desk(a);arm(a,'Left',V(.25,-.8,.5),V(-.6,.7,.7),V(-.4,.8,.2));},1],
+ ['sitTalk',24,10,'idle',(a,p)=>{legs(a);desk(a);arm(a,'Right',V(-.3,-.8,.45),V(.1+.25*sin(p*PI*2),.5+.25*sin(p*PI*4),.9),V(0,.7,.8));},1],
+ ['talk',24,10,'idle',(a,p)=>{arm(a,'Right',V(-.3,-.95,.2),V(.1+.3*sin(p*PI*2),.45+.25*sin(p*PI*4),.9),V(0,.6,.8));arm(a,'Left',V(.3,-.95,.1),V(-.1+.2*sin(p*PI*2+1),.1+.15*sin(p*PI*2),.9),V(0,.4,.9));}],
+ ['reach',16,10,'idle',(a,p)=>{arm(a,'Right',V(-.15,-.1+.1*sin(p*PI*2),1),V(.1,.15,1),V(0,.1,1));arm(a,'Left',V(.2,-.5,.8),V(-.1,.25+.12*sin(p*PI*2),1),V(0,.1,1));}],
+ ['grab',17,0,'run',(a,p)=>{arm(a,'Right',V(-.12,-.05+.12*sin(p*PI*2),1),V(.12,.12,1),V(0,-.1,1));arm(a,'Left',V(.12,-.05-.12*sin(p*PI*2),1),V(-.12,.12,1),V(0,-.1,1));}],
+ ['laugh',16,12,'idle',(a,p)=>{a('Spine1','Spine2',V(0,1,.2+.08*sin(p*PI*4)));a('Neck','Head',V(0,1,-.05+.12*sin(p*PI*4)));arm(a,'Left',V(.25,-.9,.35),V(-.7,.2,.6),V(-1,0,.2));}],
+ ['tray',16,6,'idle',a=>{arm(a,'Right',V(-.2,-.9,.3),V(.05,.08,1),V(.1,.05,1));arm(a,'Left',V(.2,-.9,.3),V(-.05,.08,1),V(-.1,.05,1));}],
+ ['trayWalk',31,0,'walk',a=>{arm(a,'Right',V(-.2,-.9,.3),V(.05,.08,1),V(.1,.05,1));arm(a,'Left',V(.2,-.9,.3),V(-.05,.08,1),V(-.1,.05,1));}],
+ ['arms',20,6,'idle',a=>{arm(a,'Right',V(-.3,-.95,.28),V(1,.12,.5),V(1,.1,.1));arm(a,'Left',V(.3,-.95,.28),V(-1,.22,.62),V(-1,.1,.1));}]];
+const src={};for(const n of ['idle','walk','run'])src[n]=T.AnimationClip.parse(await(await fetch('/models/'+n+'.json')).json());
+for(const n in src)src[n]._i=src[n].tracks.map(t=>{const [b,p]=t.name.split('.');return{b:b.replace(/^mixamorig\d*/,''),p,i:t.createInterpolant()};});
+const half=T.DataUtils&&T.DataUtils.toHalfFloat;await MS.ready;window.out={};
+const img=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s;});
+async function bake(name){const g=await new T.GLTFLoader().loadAsync('/models/'+name+'.glb'),root=g.scene,nodes={};
+ root.traverse(o=>{o.name=o.name.replace(/^mixamorig\d*/,'').replace(/_\d+$/,'');});
+ // the files stack identical copies of a bone inside itself: only the outermost one may move
+ root.traverse(o=>{if(!o.isMesh&&!(o.parent&&o.parent.name===o.name))(nodes[o.name]=nodes[o.name]||[]).push(o);});
+ root.updateMatrixWorld(true);const bb=new T.Box3();root.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();}});
+ const meshes=[];root.traverse(o=>{if(o.isMesh&&MODELS[name][o.name])meshes.push(o);});
+ // palette of distinct (bone, inverse) pairs
+ const pal=[],key=new Map(),slot=(b,inv)=>{const k=b.uuid+inv.elements.map(x=>x.toFixed(2)).join();if(!key.has(k)){key.set(k,pal.length);pal.push({b,inv});}return key.get(k);};
+ const rest=new Map();root.traverse(o=>rest.set(o,[o.position.clone(),o.quaternion.clone()]));
+ const bm=new T.Matrix4(),v=new T.Vector3(),tmp=new T.Vector3();
+ const world=(o,i,out)=>{const si=o.geometry.attributes.skinIndex,sw=o.geometry.attributes.skinWeight,p=o.geometry.attributes.position;out.set(0,0,0);let W=0;for(let k=0;k<4;k++){const w=sw.array[i*sw.itemSize+k];if(!w)continue;W+=w;const b=si.array[i*si.itemSize+k];bm.multiplyMatrices(o.skeleton.bones[b].matrixWorld,o.skeleton.boneInverses[b]);v.fromBufferAttribute(p,i).applyMatrix4(bm);out.addScaledVector(v,w);}return out.multiplyScalar(1/W);};
+ for(const o of meshes){const n=o.geometry.attributes.position.count;for(let i=0;i<n;i+=7)bb.expandByPoint(world(o,i,tmp));}
+ const sc=H/(bb.max.y-bb.min.y),S=new T.Matrix4().makeScale(sc,sc,sc).setPosition(-(bb.max.x+bb.min.x)/2*sc,-bb.min.y*sc,0);
+ // atlas
+ const texes=[],tid=new Map();for(const o of meshes){const m=o.material,k=m.map?m.map.image:m.userData.tex;const mk=m.name;if(!tid.has(mk)){tid.set(mk,texes.length);texes.push(m.map?{im:m.map.image,flip:false}:{im:await img('/models/'+m.userData.tex),flip:true});}}
+ const nx=texes.length<=2?2:3,ny=Math.ceil(texes.length/nx),TS=512,cv=document.createElement('canvas');cv.width=nx*TS;cv.height=ny*TS;const cg=cv.getContext('2d');
+ texes.forEach((t,i)=>{const q=document.createElement('canvas');q.width=q.height=8;const qg=q.getContext('2d');qg.drawImage(t.im,0,0,8,8);const d=qg.getImageData(0,0,8,8).data;let r=0,gg=0,b=0,A=1;for(let k=0;k<d.length;k+=4){const a=d[k+3];r+=d[k]*a;gg+=d[k+1]*a;b+=d[k+2]*a;A+=a;}cg.fillStyle=`rgb(${r/A|0},${gg/A|0},${b/A|0})`;cg.fillRect(i%nx*TS,(i/nx|0)*TS,TS,TS);cg.drawImage(t.im,i%nx*TS,(i/nx|0)*TS,TS,TS);});
+ const px=cg.getImageData(0,0,cv.width,cv.height).data;
+ let legUV=[0,0];meshes.sort((a,b)=>(b.name==='Ch02_Cloth')-(a.name==='Ch02_Cloth'));const pos=[],nor=[],uv=[],ji=[],jw=[],part=[],idx=[],avg=Array.from({length:7},()=>[0,0,0,0]);
+ for(const o of meshes){const [pn,target]=MODELS[name][o.name],ge=o.geometry,A=ge.attributes,n=A.position.count,ti=tid.get(o.material.name);
+  let index=ge.index?new Uint32Array(ge.index.array):Uint32Array.from({length:n},(_,i)=>i);
+  // weld exact duplicates so the simplifier sees a connected surface
+  const seen=new Map(),re=new Uint32Array(n);for(let i=0;i<n;i++){const k=[A.position.getX(i),A.position.getY(i),A.position.getZ(i),A.uv.getX(i),A.uv.getY(i)].map(x=>x.toFixed(4)).join();if(!seen.has(k))seen.set(k,i);re[i]=seen.get(k);}index=index.map(i=>re[i]);
+  const P=new Float32Array(n*3);for(let i=0;i<n;i++){P[i*3]=A.position.getX(i);P[i*3+1]=A.position.getY(i);P[i*3+2]=A.position.getZ(i);}
+  // the simplifier locks any vertex that has unused duplicates, so hand it a compact copy
+  const uniq=[...seen.values()],back=new Map(uniq.map((v,i)=>[v,i])),CP=new Float32Array(uniq.length*3);uniq.forEach((v,i)=>{CP[i*3]=P[v*3];CP[i*3+1]=P[v*3+1];CP[i*3+2]=P[v*3+2];});
+  let ci=index.map(i=>back.get(i));for(const er of [.02,.1,.5,1])if(ci.length/3>target*1.1)[ci]=MS.simplify(ci,CP,3,target*3,er,[]);index=ci.map(i=>uniq[i]);
+  log.push('  '+o.name+' '+index.length/3+' / '+target);
+  // Sophie's shorts and legs become one plain pair of leggings: take the colour from a single spot on the shorts
+  if(o.name==='Ch02_Cloth'){let bst=9;for(const i of index){const w=world(o,i,tmp).clone().applyMatrix4(S),d=Math.abs(w.y-H*.5)+Math.abs(w.x-.08);if(d<bst){bst=d;legUV=[A.uv.getX(i),A.uv.getY(i)];}}}
+  const map=new Map(),slots=o.skeleton.bones.map((b,i)=>()=>slot(b,o.skeleton.boneInverses[i]));
+  for(const i of index){if(!map.has(i)){map.set(i,pos.length/3);const w=world(o,i,tmp).clone().applyMatrix4(S);let pp=PART[pn];
+     if(name==='sophie'){if(o.name==='Ch02_Cloth'&&w.y<H*.545&&Math.abs(w.x)<.3)pp=PART.pants;if(o.name==='Ch02_Body'&&w.y<H*.6&&Math.abs(w.x)<.35)pp=PART.pants;}
+     pos.push(P[i*3],P[i*3+1],P[i*3+2]);nor.push(A.normal.getX(i),A.normal.getY(i),A.normal.getZ(i));
+     let a=A.uv.getX(i),b=A.uv.getY(i);if(texes[ti].flip)b=1-b;if(pp===PART.pants&&name==='sophie'){a=legUV[0];b=legUV[1];}a=Math.min(.998,Math.max(.002,a));b=Math.min(.998,Math.max(.002,b));const U=(ti%nx+a)/nx,Vv=((ti/nx|0)+b)/ny;uv.push(U,Vv);part.push(pp);
+     const q=((Vv*cv.height|0)*cv.width+(U*cv.width|0))*4,L=avg[pp];L[0]+=(px[q]/255)**2.2;L[1]+=(px[q+1]/255)**2.2;L[2]+=(px[q+2]/255)**2.2;L[3]++;
+     const js=[0,1,2,3].map(k=>[A.skinIndex.array[i*A.skinIndex.itemSize+k],A.skinWeight.array[i*A.skinWeight.itemSize+k]]).sort((x,y)=>y[1]-x[1]).slice(0,3),sum=js[0][1]+js[1][1]+js[2][1];for(const [j,wt] of js){ji.push(wt?slots[j]():0);jw.push(wt/sum);}}
+   idx.push(map.get(i));}}
+ const bodyTris=idx.length/3;
+ // backpack, hung on the upper spine in the rest pose
+ const sp=nodes.Spine2[0],ps=meshes.find(o=>o.skeleton.bones.includes(sp))||meshes.find(o=>o.skeleton.bones.some(b=>b.name==='Spine2')),pb=ps.skeleton.bones.findIndex(b=>b.name==='Spine2'),sb=ps.skeleton.bones[pb],si=slot(sb,ps.skeleton.boneInverses[pb]);
+ const toBind=new T.Matrix4().multiplyMatrices(S,new T.Matrix4().multiplyMatrices(sb.matrixWorld,ps.skeleton.boneInverses[pb])).invert(),at=new T.Vector3().setFromMatrixPosition(sb.matrixWorld).applyMatrix4(S);
+ const addPack=(geo,x,y,z)=>{geo.translate(at.x+x,at.y+y,at.z+z);const p=geo.attributes.position,q=geo.attributes.normal,o=pos.length/3,nm=new T.Matrix3().getNormalMatrix(toBind);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(toBind);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();nor.push(v.x,v.y,v.z);uv.push(0,0);part.push(PART.pack);ji.push(si,0,0);jw.push(1,0,0);}for(const i of geo.index.array)idx.push(o+i);};
+ const soft=(w,h,d,r)=>{const b=new T.BoxGeometry(w,h,d,5,6,4),p=b.attributes.position,n=b.attributes.normal;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const c=new T.Vector3(Math.max(-w/2+r,Math.min(w/2-r,v.x)),Math.max(-h/2+r,Math.min(h/2-r,v.y)),Math.max(-d/2+r,Math.min(d/2-r,v.z)));const e=v.clone().sub(c);if(e.length()>1e-6){e.normalize();p.setXYZ(i,c.x+e.x*r,c.y+e.y*r,c.z+e.z*r);n.setXYZ(i,e.x,e.y,e.z);}}return b;};
+ const bk=name==='remy'?-.2:-.185;addPack(soft(.3,.42,.15,.065),0,-.06,bk);addPack(soft(.22,.18,.07,.03),0,-.15,bk-.085);for(const x of [-.115,.115])addPack(soft(.04,.3,.02,.008),x,.0,.085+(name==='sophie'?.02:0));
+ // clips
+ const nb=pal.length,W=nb*3,rows=CLIPS.reduce((a,c)=>a+c[1],0),data=new Uint16Array(W*rows*4),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),a1=new T.Vector3(),a2=new T.Vector3(),meta=[];let row=0;
+ const aim=(bn,cn,dir)=>{const L=nodes[bn]||[];for(const b of L){const c=(nodes[cn]||[])[0];if(!c)continue;b.updateWorldMatrix(true,true);a1.setFromMatrixPosition(b.matrixWorld);a2.setFromMatrixPosition(c.matrixWorld).sub(a1).normalize();q1.setFromUnitVectors(a2,dir);b.getWorldQuaternion(q2);b.parent.getWorldQuaternion(q3).invert();b.quaternion.copy(q3.multiply(q1).multiply(q2));b.updateMatrixWorld(true);}};
+ const hipRest=rest.get(nodes.Hips[0])[0],hw=new T.Vector3();root.updateMatrixWorld(true);hw.setFromMatrixPosition(nodes.Hips[0].matrixWorld).applyMatrix4(S);const hipY=hw.y;
+ for(const [cn,nf,fps,sn,edit,seated] of CLIPS){const clip=src[sn],dur=fps?nf/fps:clip.duration;meta.push({n:cn,row,f:nf,fps:fps||nf/clip.duration});
+  const ht=clip._i.find(t=>t.b==='Hips'&&t.p==='position');let my=0;for(let k=0;k<20;k++)my+=ht.i.evaluate(clip.duration*k/20)[1]/20;const hs=hipRest.length()/Math.max(1,Math.abs(my));
+  for(let f=0;f<nf;f++){const t=fps?f/fps:f/nf*clip.duration,base=fps?1.5:0,wrap=fps?Math.max(0,(f-(nf-6))/6):0;root.traverse(o=>{const r=rest.get(o);o.position.copy(r[0]);o.quaternion.copy(r[1]);});
+   for(const tr of clip._i){const e=tr.i.evaluate(t+base).slice();let e0=wrap?tr.i.evaluate(t+base-dur).slice():null;for(const b of nodes[tr.b]||[]){if(tr.p==='quaternion'){b.quaternion.fromArray(e);if(e0)b.quaternion.slerp(q1.fromArray(e0),wrap);}else if(tr.p==='position'&&tr.b==='Hips'){const dy=(e[1]-my)*hs;b.position.copy(hipRest);b.position.y+=dy;}}}
+   root.updateMatrixWorld(true);if(seated)for(const b of nodes.Hips){b.position.y-=(hipY-.6)/sc;b.position.z-=.04/sc;b.updateMatrixWorld(true);}
+   if(edit)edit(aim,f/nf);root.updateMatrixWorld(true);
+   for(let k=0;k<nb;k++){bm.multiplyMatrices(pal[k].b.matrixWorld,pal[k].inv).premultiply(S);const e=bm.elements,o=((row+f)*W+k*3)*4;for(let r=0;r<3;r++)for(let c=0;c<4;c++)data[o+r*4+c]=half(e[c*4+r]);}}
+  row+=nf;}
+ const n=pos.length/3,blob=[new Float32Array(pos),Int8Array.from(nor.flatMap((x,i)=>i%3===2?[Math.round(x*127),0]:[Math.round(x*127)])),Uint16Array.from(uv,x=>Math.round(x*65535)),Uint8Array.from({length:n*4},(_,i)=>i%4===3?part[i>>2]:ji[(i>>2)*3+i%4]),Uint8Array.from({length:n*4},(_,i)=>i%4===3?0:Math.round(jw[(i>>2)*3+i%4]*255)),new Uint16Array(idx),data];
+ if(n>65535)throw Error('verts');const lens=blob.map(b=>b.byteLength),tot=lens.reduce((a,b)=>a+((b+3)&~3),0),buf=new Uint8Array(tot);let o=0;const off=[];for(const b of blob){off.push(o);buf.set(new Uint8Array(b.buffer),o);o+=(b.byteLength+3)&~3;}
+ let s='';for(let i=0;i<buf.length;i+=32768)s+=String.fromCharCode(...buf.subarray(i,i+32768));
+ const A={name,verts:n,idx:idx.length,tris:idx.length/3,bodyTris,bones:nb,rows,clips:meta,avg:avg.map(a=>a[3]?a.slice(0,3).map(x=>+(x/a[3]).toFixed(4)):[1,1,1]),off,lens,tex:cv.toDataURL('image/jpeg',.86),bin:btoa(s)};
+ await fetch('/save/people-'+name+'.js',{method:'POST',body:`(window.PEOPLE=window.PEOPLE||{}).${name}=${JSON.stringify(A)};\n`});
+ return `${name}: ${n} verts, ${idx.length/3} tris (body ${bodyTris}), ${nb} bones, ${rows} frames, ${((A.bin.length+A.tex.length)/1e6).toFixed(2)} MB`;}
+window.log=[];try{for(const n in MODELS)log.push(await bake(n));}catch(e){log.push('ERR '+e.stack);}window.ready=1;
+</script>

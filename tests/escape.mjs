@@ -1,5 +1,5 @@
 // A bot that always runs for the spot it can reach furthest ahead of its chasers. Reports how often it gets away.
-export default async({ev,sleep})=>{for(const st of (process.env.STARS||"1,3,5").split(",").map(Number)){const res=[];for(let k=0;k<6;k++){await ev(`location.reload()`);await sleep(2500);await ev(`__hold=true;document.getElementById('play').click()`);
+export default async({ev,sleep,ready})=>{for(const st of (process.env.STARS||"1,3,5").split(",").map(Number)){const res=[];for(let k=0;k<6;k++){await ev(`location.reload()`);await ready();await ev(`__hold=true;document.getElementById('play').click()`);
   res.push(await ev(`__g(${JSON.stringify(`(()=>{const D=1/30;for(let i=0;i<30*12;i++){if(dialog)answer(0);P.safe=1;update(D);}P.safe=0;heat=${st};cover=80;unseen=0;catches=9;const q=PATROL[${k}];P.x=q[0];P.z=q[1];lastKnown={x:P.x,z:P.z};
    for(const c of [principal,...monitors])if(hyp(c.x-P.x,c.z-P.z)<9){c.x=-q[0]||27;c.z=-q[1]||12.5;c.path=null;}for(const s of students)if(hyp(s.x-P.x,s.z-P.z)<4){s.x=0;s.z=0;s.path=null;s.state='leave';s.wait=0;}
    const a=new Int16Array(GW*GH),b=new Int16Array(GW*GH);let n=0,path=null,pk=0,re=0,mx=0;keys.KeyW=true;

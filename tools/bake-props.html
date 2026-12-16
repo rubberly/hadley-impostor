@@ -1,0 +1,24 @@
+<!DOCTYPE html><script src="/node_modules/three/build/three.min.js"></script><script src="/node_modules/three/examples/js/loaders/GLTFLoader.js"></script>
+<script type="module">
+// Packs Sunline City's cars, houses and surface textures into one script file that also works from file://
+import {MeshoptSimplifier as MS} from '/node_modules/meshoptimizer/meshopt_simplifier.module.js';
+await MS.ready;window.log=[];const T=THREE,b64=a=>{let s='';const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s);};
+try{const out={cars:{},houses:{},tex:{}};
+const g=await new T.GLTFLoader().loadAsync('/models/cars.glb');g.scene.updateMatrixWorld(true);const get=n=>{const r=[];g.scene.traverse(o=>{if(o.isMesh&&(o.name===n||o.parent.name===n||o.name.startsWith(n+'_')&&!/door/.test(o.name)&&!/door/.test(n)))r.push(o);});return [...new Set(r)];};
+const MAT={paint:[1,1,1],glass:[.03,.045,.06],trim:[.02,.02,.02],chrome:[.6,.6,.62],gap:[.005,.005,.005],head:[.85,.85,.8],tail:[.5,.01,.01],interior:[.05,.05,.06],rim:[.5,.5,.52],tread:[.03,.03,.03],wall:[.04,.04,.04]};
+const pack=(list,target)=>{const pos=[],nor=[],col=[],idx=[];const all=list.reduce((a,o)=>a+(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3,0);
+ for(const o of list){const ge=o.geometry.clone().applyMatrix4(o.matrixWorld),p=ge.attributes.position,n=ge.attributes.normal;let ix=ge.index?new Uint32Array(ge.index.array):Uint32Array.from({length:p.count},(_,i)=>i);
+  const seen=new Map(),un=[];ix=ix.map(i=>{const k=[p.getX(i),p.getY(i),p.getZ(i),n.getX(i).toFixed(1),n.getY(i).toFixed(1),n.getZ(i).toFixed(1)].join();if(!seen.has(k)){seen.set(k,un.length);un.push(i);}return seen.get(k);});
+  const P=new Float32Array(un.length*3);un.forEach((v,i)=>{P[i*3]=p.getX(v);P[i*3+1]=p.getY(v);P[i*3+2]=p.getZ(v);});const want=Math.max(24,ix.length/3*target/all|0);if(ix.length/3>want)[ix]=MS.simplify(ix,P,3,want*3,.03,[]);
+  const m=new Map(),c=MAT[o.material.name]||[.5,.5,.5],pt=o.material.name==='paint'?255:0;for(const i of ix){if(!m.has(i)){m.set(i,pos.length/3);const v=un[i];pos.push(P[i*3]*1000,P[i*3+1]*1000,P[i*3+2]*1000);nor.push(n.getX(v)*127,n.getY(v)*127,n.getZ(v)*127,0);col.push(...c.map(x=>x*255),pt);}idx.push(m.get(i));}}
+ const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<pos.length;i+=3)for(let k=0;k<3;k++){bb[k]=Math.min(bb[k],pos[i+k]/1000);bb[k+3]=Math.max(bb[k+3],pos[i+k]/1000);}
+ return{p:b64(Int16Array.from(pos)),n:b64(Int8Array.from(nor)),c:b64(Uint8Array.from(col)),i:b64(Uint16Array.from(idx)),bb,tris:idx.length/3};};
+for(const k of ['sedan','suv','hatch','pickup','van']){const L=[];g.scene.traverse(o=>{if(!o.isMesh)return;let q=o,nm='';while(q){if(q.name===k||q.name===k+'_door'){nm=q.name;break;}if(q.name.startsWith(k+'_door')){nm=k+'_door';break;}if(q.name.startsWith(k)){nm=k;break;}q=q.parent;}if(nm)L.push([o,nm]);});
+ const list=L.map(x=>x[0]);for(const [o,nm] of L)if(nm===k+'_door'){const c=o.clone();c.updateMatrixWorld();c.matrixWorld=new T.Matrix4().makeScale(-1,1,1).multiply(o.matrixWorld);const ge=c.geometry=c.geometry.clone();const ix=ge.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t;}list.push(c);}
+ out.cars[k]=pack(list,2600);log.push(k+' '+out.cars[k].tris+' '+out.cars[k].bb.map(x=>x.toFixed(2)));}
+{const L=[];g.scene.traverse(o=>{if(o.isMesh){let q=o;while(q){if(/^wheel_/.test(q.name)){L.push(o);break;}q=q.parent;}}});out.cars.wheel=pack(L,420);log.push('wheel '+out.cars.wheel.tris+' '+out.cars.wheel.bb.map(x=>x.toFixed(2)));}
+const H=await(await fetch('/models/houses/onshape.json')).json();for(const k in H){out.houses[k]={};for(const c in H[k].mesh)if(!/furn|stairs|iwall|car$/.test(c))out.houses[k][c]=b64(Int16Array.from(H[k].mesh[c]));log.push('house '+k+' '+Object.keys(out.houses[k]));}
+for(const n of ['grass','asphalt','brick','concrete','parquet','carpet','roofgravel','clouds','leaves_tint']){const ext=n==='leaves_tint'?'png':'jpg',r=await fetch('/models/tex/'+n+'.'+ext);const b=new Uint8Array(await r.arrayBuffer());out.tex[n]='data:image/'+(ext==='png'?'png':'jpeg')+';base64,'+b64(b);}
+for(const n of ['josh','sophie','remy','kate','leonard']);
+await fetch('/save/props.js',{method:'POST',body:'window.PROPS='+JSON.stringify(out)+';\n'});}catch(e){log.push(e.stack);}window.ready=1;
+</script>
