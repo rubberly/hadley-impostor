@@ -1,0 +1,6 @@
+// The live loop with real key events, then a picture of the five-star mob.
+export default async({ev,shot,key,sleep})=>{await ev(`document.getElementById('play').click()`);await sleep(1500);const at=()=>ev(`__g("[P.x,P.z,P.spd,stars()]")`);const ok=(n,c,x)=>console.log((c?'PASS ':'FAIL ')+n,JSON.stringify(x));
+ const a=await at();await key('KeyW');await sleep(2500);const b=await at();await key('ShiftLeft');await sleep(2000);const c=await at();await key('KeyW',false);await key('ShiftLeft',false);ok('W walks forward',b[1]<a[1]-.5&&b[2]<3.5,[a,b]);ok('Shift runs',c[2]>6,c);
+ await key('Tab');await key('Tab',false);await sleep(1500);ok('Tab opens the map',await ev(`document.getElementById('big').style.display==='block'`));await key('Tab');
+ await ev(`__hold=true;__g("(()=>{if(dialog)answer(0);heat=5;catches=9;unseen=0;P.x=-12;P.z=-12.5;P.yaw=1.57;principal.x=-25;principal.z=-12.5;students.forEach((s,i)=>{if(s.mob){s.x=-17-(i%6)*1.1;s.z=-13.6+(i%3)*1.1;}});lastKnown={x:P.x,z:P.z};keys.KeyW=keys.ShiftLeft=true;for(let i=0;i<45;i++)update(1/30);P.yaw=-1.57;for(let i=0;i<9;i++)render(1/30);hudT=0;updateHud(.02);drawMini();})()")`);await sleep(300);await shot('40-mob');
+ console.log('draw calls',await ev(`__g("renderer.info.render.calls+' tris '+renderer.info.render.triangles")`));};

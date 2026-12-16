@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impostor at Hadley Jr High</title>
+<style>
+:root{--navy:#14233f;--ink:#0c1526;--orange:#f59331;--paper:#f6efdd;--red:#e2442f;--green:#63c174;--cond:"Bahnschrift Condensed","Bahnschrift","Arial Narrow","Roboto Condensed",sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:#fff;font-family:var(--cond);font-stretch:condensed}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000a}
+#hud[hidden],.screen[hidden]{display:none}
+#stars{top:18px;right:24px;background:#0c1526b8;border-radius:10px;padding:8px 14px 84px;min-width:206px;font-size:34px;letter-spacing:3px;line-height:1;text-align:right}
+#stars span{color:#ffffff38}
+#stars span.on{color:#ffd23f}
+#stars.evade span.on{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+#status{top:62px;right:40px;text-align:right;font-size:17px}
+#clock{font-size:28px;font-weight:700}
+#obj{top:18px;left:24px;max-width:340px;background:#0c1526b8;border-radius:10px;padding:12px 16px}
+#obj h2{font-size:27px;line-height:1.1;font-weight:700}
+#obj p{font-size:18px;margin-top:4px;color:#ffe3bd}
+#missions{margin-top:14px;font-size:16px;line-height:1.5;list-style:none;padding:0}
+#missions li::before{content:"";display:inline-block;width:10px;height:10px;border:2px solid #fff;margin-right:8px}
+#missions li.done{opacity:.6;text-decoration:line-through}
+#missions li.done::before{background:var(--green);border-color:var(--green)}
+#mapwrap{left:24px;bottom:24px;width:240px;background:#0c1526b8;border-radius:10px;padding:10px}
+#mini{width:220px;height:170px;display:block;border-radius:8px;border:2px solid #ffffff55;background:#0c1526}
+.bar{height:9px;background:#0009;border-radius:5px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:100%}
+.lab{font-size:15px;margin-top:6px;display:flex;justify-content:space-between}
+#spot{left:50%;top:14%;background:#0c1526c9;border-radius:10px;padding:8px 18px 12px;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .2s}
+#spot b{display:block;font-size:24px}
+#spot .bar{width:210px;margin:7px auto 0;height:12px}
+#spot .bar i{background:var(--red)}
+#toast{left:50%;top:27%;transform:translateX(-50%);font-size:27px;font-weight:700;text-align:center;max-width:90vw;width:max-content;background:#0c1526c9;border-radius:10px;padding:8px 20px;opacity:0;transition:opacity .25s}
+#prompt{left:50%;bottom:23%;transform:translateX(-50%);font-size:21px;background:#0c1526d9;padding:9px 16px;border-radius:8px;display:none;white-space:nowrap}
+kbd{font:inherit;font-weight:700;background:var(--paper);color:var(--navy);padding:1px 9px;border-radius:5px;margin-right:7px;text-shadow:none}
+#prompt .bar{margin-top:7px}#prompt .bar i{background:var(--orange)}
+#dlg{left:50%;bottom:36px;transform:translateX(-50%);width:min(620px,calc(100vw - 40px));background:var(--paper);color:var(--navy);border-radius:10px;padding:16px 20px;display:none;text-shadow:none;box-shadow:0 8px 30px #0007}
+#dlg .who{font-size:16px;font-weight:700;color:#a3500b}
+#dlg .q{font-size:25px;line-height:1.15;margin:2px 0 12px}
+#dlg .o{font-size:20px;padding:5px 0}
+#dlg .o kbd{background:var(--navy);color:#fff}
+#dlg .bar{background:#14233f22;margin-top:10px}#dlg .bar i{background:var(--orange)}
+#bubbles div{position:fixed;background:#fff;color:#14233f;font-size:16px;padding:4px 10px;border-radius:11px;transform:translate(-50%,-100%);white-space:nowrap;text-shadow:none;left:-999px}
+#edge{inset:0;box-shadow:inset 0 0 120px 25px #e2442f;opacity:0}
+#big{position:fixed;inset:0;margin:auto;max-width:94vw;max-height:80vh;display:none;border-radius:10px;border:2px solid #fff6;pointer-events:none}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:56px;padding:24px;background:linear-gradient(90deg,#0c1526fa 30%,#0c1526a6 65%,#0c152640);overflow:auto;flex-wrap:wrap}
+.screen h1{font-size:clamp(44px,7vw,92px);line-height:.9;font-weight:700;text-transform:uppercase}
+.screen h1 small{display:block;font-size:.42em;color:var(--orange);margin-top:12px;line-height:1}
+.copy{max-width:520px}
+.copy p{font-size:20px;line-height:1.4;margin:18px 0;color:#dfe6f3}
+.keys{font-size:17px;line-height:2.05;color:#dfe6f3}
+button{font:700 22px var(--cond);padding:13px 28px;border:0;border-radius:8px;background:var(--orange);color:var(--ink);cursor:pointer}
+button:hover{background:#ffab55}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.alt{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff7}
+.card{width:310px;background:var(--paper);color:var(--navy);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px #000a;transform:rotate(2deg)}
+.card header{background:var(--navy);color:#fff;padding:26px 18px 11px;font-size:23px;font-weight:700;text-align:center;position:relative}
+.card header::before{content:"";position:absolute;top:9px;left:50%;width:56px;height:9px;margin-left:-28px;background:#0c1526;border-radius:5px}
+.card canvas{display:block;margin:16px auto 8px;border:3px solid var(--navy);border-radius:6px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;padding:4px 22px 14px;font-size:18px}
+.card dt{color:#6b6450}.card dd{font-weight:700;text-align:right}
+.card footer{background:var(--orange);color:var(--ink);text-align:center;padding:7px;font-size:16px;font-weight:700}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.fine{font-size:14px!important;color:#9fadc7!important}
+.report{background:var(--paper);color:var(--navy);padding:28px 34px;border-radius:8px;width:400px}
+.report td{padding:7px 0;border-bottom:1px solid #14233f33;font-size:20px}.report td:last-child{text-align:right;font-weight:700}
+.report table{width:100%;border-collapse:collapse}
+.report .g{font-size:104px;font-weight:700;line-height:1;color:var(--red);text-align:right;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <div class="hud" id="edge"></div>
+  <div id="bubbles" class="hud"></div>
+  <div class="hud" id="obj"><h2 id="objT"></h2><p id="objP"></p><ul id="missions"></ul></div>
+  <div class="hud" id="stars"></div>
+  <div class="hud" id="status"><div id="clock"></div><div id="period"></div><div id="extra"></div></div>
+  <div class="hud" id="spot"><b id="spotT"></b><div class="bar"><i id="spotB"></i></div></div>
+  <div class="hud" id="toast"></div>
+  <div class="hud" id="mapwrap"><canvas id="mini" width="440" height="340"></canvas>
+    <div class="lab"><span>Cover</span><span id="coverT"></span></div><div class="bar"><i id="coverB"></i></div>
+    <div class="lab"><span>Stamina</span></div><div class="bar"><i id="stamB" style="background:#7cc4ff"></i></div></div>
+  <div class="hud" id="prompt"><span id="promptT"></span><div class="bar" id="promptBar"><i id="promptB"></i></div></div>
+  <div class="hud" id="dlg"></div>
+  <canvas id="big" width="1500" height="900"></canvas>
+</div>
+<div class="screen" id="title">
+  <div class="copy"><h1>Impostor<small>at Hadley Jr High</small></h1>
+  <p>You don't go here. Make it to the last bell without anyone working that out. Know your ID, sit where you should, and stay out of trouble when a camera is looking.</p>
+  <div class="keys"><kbd>W A S D</kbd>move &nbsp; <kbd>Shift</kbd>run &nbsp; <kbd>Mouse</kbd>look<br><kbd>E</kbd>talk, sit, hide, use &nbsp; <kbd>Tab</kbd>map and ID &nbsp; <kbd>N</kbd>sound</div>
+  <div class="row"><button id="play">Go to school</button><button id="reroll" class="alt">New fake ID</button></div>
+  <p class="fine">A made-up game. The floor plan, staff and students are invented and are not the real school's.</p></div>
+  <div class="card" id="idcard"></div>
+</div>
+<div class="screen" id="pause" hidden><div class="copy"><h1>Paused</h1><div class="row"><button id="resume">Keep playing</button><button class="alt" id="quit">Start over</button></div></div></div>
+<div class="screen" id="end" hidden></div>
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="people.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
