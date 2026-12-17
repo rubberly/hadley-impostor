@@ -1,7 +1,7 @@
 // Two games in one room, over the real network. Run twice at once: ROLE=a ROOM=XXXXXX node tests/drive.mjs <out> tests/friends.mjs, and ROLE=b.
 export default async({ev,shot,sleep})=>{const R=process.env.ROLE,g=s=>ev(`__g(${JSON.stringify(`(()=>{${s}})()`)})`),ok=(n,c,x='')=>console.log(R,(c?'PASS ':'FAIL ')+n,JSON.stringify(x)),A=R==='a',until=async(s,n=80)=>{for(let i=0;i<n;i++){if(await g('return !!('+s+')'))return true;await sleep(250);}return false;};
   await g(`autoTier=false;setTier(0);$('nick').value='${A?'Ace':'Bee'}';NET.join('${process.env.ROOM}')`);
-  ok('finds the other player',await until('NET.friends.size===1',160),await g(`return [NET.code,$('netMsg').textContent,$('netWho').textContent]`));
+  const t0=Date.now(),got=await until('NET.friends.size===1',160);ok('finds the other player',got,Date.now()-t0+' ms');ok('room panel',true,await g(`return [NET.code,$('netMsg').textContent,$('netWho').textContent]`));
   if(A)await shot('60-title');
   const F='[...NET.friends.values()][0]';
   if(A){await ev(`document.getElementById('play').click()`);await g('P.safe=999');}else{await until(F+'.p');await sleep(6000);await ev(`document.getElementById('play').click()`);await g('P.safe=999');}

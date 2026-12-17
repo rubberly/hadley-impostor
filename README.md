@@ -8,6 +8,7 @@ The floor plan, camera positions, staff and students are made up on purpose and 
 ## Friends
 Start a room, share the code, and everyone lands in the same school with the same students. Rooms are private: there is no public lobby.
 Name tags show through walls. `T` guides you to a friend, `G` calls them to you, `V` turns your microphone on or off (it starts off).
+Rooms hold 8 players. Players find each other through PeerJS, with Trystero as a backup, and free relay servers help on strict networks.
 Browsers connect to each other directly, so people in a room can see each other's network address. Only share codes with people you know.
 
 ## Arms
