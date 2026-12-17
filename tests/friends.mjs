@@ -7,7 +7,7 @@ export default async({ev,shot,sleep})=>{const R=process.env.ROLE,g=s=>ev(`__g(${
   if(A){await ev(`document.getElementById('play').click()`);await g('P.safe=999');}else{await until(F+'.p');await sleep(6000);await ev(`document.getElementById('play').click()`);await g('P.safe=999');}
   ok('both at school',await until(F+'.p'));await sleep(4000);
   ok(A?'the first player runs the day':'the second player follows along',await g('return NET.leads()')===A);
-  const snap=()=>g(`return {t:+phaseT.toFixed(1),i:pi,rooms:ID.rooms.map(r=>r.id).join(),looks:students.slice(0,9).map(s=>s.look.model+s.look.scale.toFixed(2)).join(),names:students.slice(0,5).map(s=>s.name).join(),pos:students.map(s=>[s.x,s.z]),clock:Date.now(),fr:${F}&&[${F}.name,${F}.c.x,${F}.c.z],me:[P.x,P.z]}`);
+  const snap=()=>g(`return {t:+phaseT.toFixed(1),i:pi,rooms:ID.rooms.map(r=>r.id).join(),looks:students.slice(0,9).map(s=>s.look.model+pack24(s.look.shirt)+pack24(s.look.hair)).join(),names:students.slice(0,5).map(s=>s.name).join(),pos:students.map(s=>[s.x,s.z]),clock:Date.now(),fr:${F}&&[${F}.name,${F}.c.x,${F}.c.z],me:[P.x,P.z]}`);
   // line both up on the same wall-clock second and compare through files
   const {writeFileSync,readFileSync,existsSync}=await import('node:fs'),dir=process.argv[2],swap=async(k,v)=>{writeFileSync(`${dir}/${k}-${R}.json`,JSON.stringify(v));const o=`${dir}/${k}-${A?'b':'a'}.json`;for(let i=0;i<300&&!existsSync(o);i++)await sleep(200);await sleep(80);return JSON.parse(readFileSync(o,'utf8'));};
   await swap(process.env.ROOM+'0',1);let m=await snap(),o=await swap(process.env.ROOM+'1',m);const off=m.pos.map((p,i)=>Math.hypot(p[0]-o.pos[i][0],p[1]-o.pos[i][1])).sort((a,b)=>a-b);
