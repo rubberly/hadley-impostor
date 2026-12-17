@@ -205,7 +205,7 @@ for(const s of STAIRS){const dz=d=>s.zd+s.s*d,bx=(m,x0,x1,d0,d1,y0,y1,c,o)=>{con
   const R=0x1d1d20;for(const h of [.5,.95]){bar('gloss',mid-.06,h,za,mid-.06,MIDY+h,zb,.045,R);bar('gloss',mid+.1,FH+h,za,mid+.1,MIDY+h,zb,.045,R);bar('gloss',x0+TH+.07,.9,za,x0+TH+.07,MIDY+.9,zb,.045,R);}
   for(let i=0;i<=5;i++){const k=i/5,z=za+(zb-za)*k;bar('gloss',mid-.06,MIDY*k,z,mid-.06,MIDY*k+.95,z,.03,R);bar('gloss',mid+.1,FH-MIDY*k,z,mid+.1,FH-MIDY*k+.95,z,.03,R);}
   for(let i=0;i<=8;i++)bar('gloss',x0+TH+i*(2.5-TH)/8,FH,za,x0+TH+i*(2.5-TH)/8,FH+1,za,.028,R);bar('gloss',x0+TH,FH+1,za,mid,FH+1,za,.05,R);
-  const so=(u,xa,xb,d0,d1,see)=>{const a=dz(d0)+u*OFF,b=dz(d1)+u*OFF;solid(xa,Math.min(a,b),xb,Math.max(a,b),see);};so(0,mid-.05,x1,S_A,S_B,1);so(1,x0,mid+.12,S_A-.03,S_B);
+  const so=(u,xa,xb,d0,d1,see)=>{const a=dz(d0)+u*OFF,b=dz(d1)+u*OFF;solid(xa,Math.min(a,b),xb,Math.max(a,b),see);};so(0,mid-.05,x1,S_A,S_B,1);so(1,x0,mid+.12,S_A-.03,S_B);solids[solids.length-1].wall=1;
   sign((x0+x1)/2,2.5+FH/2,dz(S_D-.2),1.6,.5,s.s>0?PI:0,label('KEEP RIGHT\nNO RUNNING','#1c1c1f','#fff',.8));}
 
 /* ---------- lockers ---------- */
@@ -424,5 +424,13 @@ function findPath(ax,az,bx,bz){const s=freeCell(ax,az),g=freeCell(bx,bz);flood(p
   const raw=[];let c=s;while(c!==g&&raw.length<1500){raw.push(c);const n=downhill(pathDist,c);if(n===c)break;c=n;}raw.push(g);
   const out=[];let i=0;while(i<raw.length-1){let j=i+1;while(j+1<raw.length&&j-i<70&&walkable(cellX(raw[i]),cellZ(raw[i]),cellX(raw[j+1]),cellZ(raw[j+1])))j++;out.push([cellX(raw[j]),cellZ(raw[j])]);i=j;}
   if(!out.length)out.push([cellX(g),cellZ(g)]);return out;}
-function collide(o,r){for(let k=0;k<2;k++)for(const s of solids){if(s.z0-r>o.z||s.z1+r<o.z||s.x0-r>o.x||s.x1+r<o.x)continue;const px=clamp(o.x,s.x0,s.x1),pz=clamp(o.z,s.z0,s.z1),dx=o.x-px,dz=o.z-pz,d=dx*dx+dz*dz;if(d>=r*r)continue;
+function collide(o,r,h=0){for(let k=0;k<2;k++)for(const s of solids){if(h>.3&&s.h<=h+.04||s.z0-r>o.z||s.z1+r<o.z||s.x0-r>o.x||s.x1+r<o.x)continue;const px=clamp(o.x,s.x0,s.x1),pz=clamp(o.z,s.z0,s.z1),dx=o.x-px,dz=o.z-pz,d=dx*dx+dz*dz;if(d>=r*r)continue;
   if(d>1e-8){const l=Math.sqrt(d);o.x=px+dx/l*r;o.z=pz+dz/l*r;}else{const a=o.x-s.x0,b=s.x1-o.x,c=o.z-s.z0,e=s.z1-o.z,m=Math.min(a,b,c,e);if(m===a)o.x=s.x0-r;else if(m===b)o.x=s.x1+r;else if(m===c)o.z=s.z0-r;else o.z=s.z1+r;}}}
+
+// How tall each piece of furniture is, read from its own geometry. Anything over 1.35 m, and every wall, can't be climbed.
+{const B=new Map(),S=2,key=(x,z,f)=>(Math.floor(x/S)+200)*1000+Math.floor(z/S)+200+f*1e6;for(const s of solids){s.h=0;s.f=isUp(s.z0)?1:0;if(s.wall||tall[s.f].includes(s)){s.h=Infinity;continue;}s.b=floorY((s.x0+s.x1)/2,(s.z0+s.z1)/2);for(let x=Math.floor((s.x0-.1)/S);x<=Math.floor((s.x1+.1)/S);x++)for(let z=Math.floor((realZ(s.z0)-.1)/S);z<=Math.floor((realZ(s.z1)+.1)/S);z++){const k=key(x*S,z*S,s.f);B.has(k)?B.get(k).push(s):B.set(k,[s]);}}
+ for(const m of staticMeshes){if(m.mat==='ao'||m.mat==='glass')continue;const a=m.geometry.attributes.position.array;for(let i=0;i<a.length;i+=3)for(let f=0;f<2;f++){const l=B.get(key(a[i],a[i+2],f));if(l)for(const s of l){const y=a[i+1]-s.b;if(y>s.h&&y<2.9&&a[i]>s.x0-.1&&a[i]<s.x1+.1&&a[i+2]>realZ(s.z0)-.1&&a[i+2]<realZ(s.z1)+.1)s.h=y;}}}
+ for(const s of solids)if(!s.h||s.h>1.35)s.h=Infinity;}
+// height of the furniture top under a point that is h above the floor (0 = plain floor)
+function topAt(x,z,h){let t=0;for(const s of solids)if(s.h<=h+.06&&s.h>t&&x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1)t=s.h;return t;}
+const inSolid=(x,z,h)=>{for(const s of solids)if(x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1&&s.h>h)return true;return false;};

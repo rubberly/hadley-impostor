@@ -2,7 +2,7 @@
 // Sunline City's look: cloudy sky, moving sun with real shadows, bloom and a filmic colour grade. Steps down by itself on slow laptops.
 const renderer=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,powerPreference:'high-performance'});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-const camera=new T.PerspectiveCamera(66,1,.08,420);
+const camera=new T.PerspectiveCamera(66,1,.08,420),rig=new T.Group(),eye=new T.Vector3();rig.add(camera);scene.add(rig); // rig only moves in a headset; eye is where the view is in the world
 const hemi=new T.HemisphereLight(0xffffff,0xc9bda8,1);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0d8,1.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:260});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
 scene.fog=new T.Fog(0xcfd9e2,90,330);
@@ -25,7 +25,7 @@ const mixC=(o,list,k)=>{const i=Math.min(list.length-2,Math.floor(k*(list.length
 function setSun(k){sunK=k;const az=-1.75+k*2.5,el=.24+Math.sin(k*2.2)*.72;const d=skyU.uSunDir.value.set(Math.cos(el)*-Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)*.55+.28).normalize();
   mixC(skyU.uZenith.value,[0x5f86bd,0x4f86c4,0x4a8ad0,0x4f8cd0],k);mixC(skyU.uHorizon.value,[0xe6dccb,0xd9dcd8,0xd3e4ee,0xd9e4e8],k);mixC(skyU.uSunCol.value,[0xffb072,0xffe2b4,0xfff2da,0xffedcc],k);sun.color.copy(skyU.uSunCol.value);sun.intensity=1.15+.55*Math.sin(Math.min(1,k*1.6)*1.57);scene.fog.color.copy(skyU.uHorizon.value);shadowAt=null;return d;}
 function updateLight(px,pz,dt,outside){const z=realZ(pz),y=isUp(pz)?FH:0;if(!shadowAt||hyp(shadowAt.x-px,shadowAt.z-z)>9||shadowAt.y!==y){const f=px=>Math.round(px/3)*3;shadowAt={x:px,z,y};sun.target.position.set(f(px),0,f(z));sun.position.copy(sun.target.position).addScaledVector(skyU.uSunDir.value,130);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;}
-  indoor+=((outside?0:1)-indoor)*Math.min(1,dt*2);skyU.uTime.value+=dt;skyDome.position.copy(camera.position);}
+  indoor+=((outside?0:1)-indoor)*Math.min(1,dt*2);skyU.uTime.value+=dt;skyDome.position.copy(eye);}
 
 /* ---------- bloom and grade ---------- */
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fsq=new T.Mesh(new T.PlaneGeometry(2,2)),fsScene=new T.Scene(),fsCam=new T.Camera();fsq.frustumCulled=false;fsScene.add(fsq);

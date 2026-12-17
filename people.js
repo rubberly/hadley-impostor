@@ -48,7 +48,7 @@ const _e=new T.Euler(),_m=new T.Matrix4(),_q=new T.Quaternion(),_p=new T.Vector3
 const blobTex=tex(64,64,g=>{const a=g.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'rgba(0,0,0,.62)');a.addColorStop(.5,'rgba(0,0,0,.3)');a.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=a;g.fillRect(0,0,64,64);});
 const blobs=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:blobTex}),CAP_PEOPLE);blobs.frustumCulled=false;blobs.n=0;scene.add(blobs);
 const trayMesh=new T.InstancedMesh(new T.BoxGeometry(.4,.025,.28),new T.MeshStandardMaterial({color:C(0x9b3a30),roughness:.5}),8);trayMesh.frustumCulled=false;scene.add(trayMesh);
-function drawPerson(c,dt){animate(c,dt);const M=MODEL[c.look.model],m=M.mesh,l=c.look;if(m.n>=CAP_PEOPLE)return;const i=m.n++,S=l.scale,y=floorY(c.x,c.z),z=realZ(c.z);
+function drawPerson(c,dt){animate(c,dt);const M=MODEL[c.look.model],m=M.mesh,l=c.look;if(m.n>=CAP_PEOPLE)return;const i=m.n++,S=l.scale,y=floorY(c.x,c.z)+(c.h||0),z=realZ(c.z);
   _e.set(0,c.ry,0);_q.setFromEuler(_e);_m.compose(_p.set(c.x,y,z),_q,_s.set(S,S,S));_m.toArray(m.instanceMatrix.array,i*16);
   const a=m.ia.aA.array,b=m.ia.aB.array,u=m.ia.aC1.array,w=m.ia.aC2.array,k=i*4;rowOf(a,k,c.clip,c.ct);a[k+3]=c.fade*c.fade*(3-2*c.fade);if(c.old)rowOf(b,k,c.old,c.ot);else b[k]=b[k+1]=.1;
   u[k]=pack24(l.shirt);u[k+1]=pack24(l.pants);u[k+2]=pack24(l.hair);u[k+3]=pack24(l.skin);w[k]=pack24(l.pack);w[k+1]=pack24(l.shoes);w[k+2]=l.hasPack&&c.pose!=='sit'?1:0;
